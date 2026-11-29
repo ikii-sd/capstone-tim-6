@@ -164,16 +164,23 @@ Transformer dengan seed 1.
 Evaluator resmi menuliskan Accuracy dan Macro-F1 validasi
 ke `results/<nim>/metrics.json`.
 
-Hash dataset yang digunakan pada hasil validasi terbaru
-TL, Autoencoder, dan Transformer adalah:
+Hash dataset pada artefak validasi CNN, Transfer Learning, Autoencoder,
+Transformer, dan baseline MFCC + Random Forest sudah sama:
 
 `ffcb1966eec8bf6b285607a0e19e97c0`
 
-Hasil CNN yang tersedia masih memiliki hash berbeda,
-yaitu `c52baed61837192bf56ffc47d2b70a88`.
+Artefak CNN terbaru di `results/122450048/metrics.json` menggunakan seed 3,
+Accuracy 0,997685 dan Macro-F1 0,998439. Seluruh artefak tersebut memuat
+432 sampel validasi dan belum mengevaluasi data uji.
 
-Karena itu, hasil CNN belum dinyatakan sebanding langsung
-dengan ketiga model lain sampai konsistensi data diverifikasi.
+Lihat [tabel komparasi Demo Sprint 1](reports/hasil_komparasi.md) untuk hasil
+keempat model dan baseline beserta seed, durasi, perangkat, dan tautan sumber.
+Tabel utama merupakan snapshot artefak tersimpan per model, bukan rerata tiga seed
+atau bukti bahwa semua model berhasil dijalankan ulang sekaligus.
+
+Perintah `run_all.py` menulis ulang tabel komparasi. Jika memakai `--hanya`,
+tabel keluaran hanya mencakup model yang dijalankan serta baseline tersimpan;
+menjalankan Transformer saja dapat mengganti tabel lengkap dengan tabel parsial.
 
 Data uji tidak dievaluasi pada demo ini. Opsi `--final`
 hanya digunakan pada sprint terakhir sesuai protokol.
