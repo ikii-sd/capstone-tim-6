@@ -4,6 +4,7 @@
 
 Tabel utama dirakit dari `results/<nim>/metrics.json` yang tersimpan pada commit
 `e9d4b3404d46bd6e392c4af686b492aa3fc1056d`. Penyusunan tabel ini tidak menjalankan training ulang.
+Metrik Transformer diperbarui pada commit `ad4673d`.
 Setiap baris mewakili satu artefak dan seed yang tercantum, bukan rerata tiga seed.
 
 Seluruh artefak pada tabel menggunakan `data_hash`
@@ -17,7 +18,7 @@ dari model lain sehingga durasi tidak dibandingkan sebagai tolok ukur kecepatan 
 | 122450048 | CNN | 3 | 0.997685 | 0.998439 | 299.30 | cpu laptop | [metrics.json](../results/122450048/metrics.json) |
 | 122450138 | Transfer Learning | 1 | 0.942130 | 0.940936 | 72.20 | NVIDIA GeForce GTX 1650 | [metrics.json](../results/122450138/metrics.json) |
 | 123450077 | Autoencoder | 1 | 0.738426 | 0.775304 | 112.40 | cpu laptop | [metrics.json](../results/123450077/metrics.json) |
-| 123450110 | Transformer | 1 | 0.949074 | 0.932296 | 35.28 | cpu laptop | [metrics.json](../results/123450110/metrics.json) |
+| 123450110 | Transformer | 1 | 0.949074 | 0.932296 | 100.60 | cpu laptop | [metrics.json](../results/123450110/metrics.json) |
 
 Baseline adalah Random Forest dengan fitur MFCC mean dan standard deviation
 (`model: mfcc_mean_std_random_forest`), bukan MLP.
