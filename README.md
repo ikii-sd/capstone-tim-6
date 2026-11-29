@@ -88,3 +88,92 @@ optimizer dengan alasan tertulis, ≥ 1 regularisasi, tuning hyperparameter deng
 pencarian, ≥ 2 ablation, 3 seed pada konfigurasi akhir.
 
 Lisensi: MIT. Repo ini masuk Galeri Capstone sebagai portofolio setelah semester berakhir.
+
+## Reproduksi Demo Sprint 1 — Tim 6
+
+### Tujuan
+
+Tim 6 mengembangkan model deep learning untuk mengklasifikasikan
+jumlah perangkat bersuara yang aktif (kelas 0, 1, 2, atau 3)
+berdasarkan rekaman audio meja.
+
+Model yang ditampilkan: CNN, Transfer Learning, Autoencoder,
+dan Transformer.
+
+### Persiapan lingkungan dan dataset
+
+Instal dependensi dari akar repository:
+
+```bash
+pip install -r requirements.txt
+```
+
+Dataset audio primer tidak disimpan langsung di GitHub.
+Siapkan folder sesi rekaman pada komputer masing-masing,
+kemudian atur variabel lingkungan `SESI` sesuai lokasi dataset.
+
+Contoh untuk Git Bash di Windows:
+
+```bash
+export SESI="D:/Downloads/tim06_sesi-20261113-200606/sesi-20261113-200606"
+export PYTHONIOENCODING=utf-8
+```
+
+Path di atas merupakan contoh dari laptop Ihsan dan harus diganti
+sesuai lokasi dataset pada komputer pengguna.
+
+### Menjalankan Transformer (sudah diuji)
+
+Dari direktori akar repository:
+
+```bash
+python run_all.py --seeds 1 --hanya 123450110 --tanpa-baseline
+```
+
+Perintah tersebut menjalankan jalur Transformer dengan seed 1,
+memanggil evaluator resmi, dan memperbarui tabel komparasi.
+
+Hasil evaluasi Transformer tersedia di:
+
+- `results/123450110/metrics.json`
+- `results/123450110/fold_0/pred_val.npy`
+- `reports/hasil_komparasi.md`
+
+### Jalur model Tim 6
+
+| Model | NIM |
+|---|---|
+| CNN | 122450048 |
+| Transfer Learning | 122450138 |
+| Autoencoder | 123450077 |
+| Transformer | 123450110 |
+
+Perintah reproduksi seluruh model dari README starter adalah:
+
+```bash
+python run_all.py
+```
+
+Perintah tersebut adalah jalur integrasi tim dan belum dinyatakan
+berhasil secara menyeluruh dalam pengujian Demo Sprint 1 ini.
+Pengujian terbaru yang terkonfirmasi berhasil adalah jalur
+Transformer dengan seed 1.
+
+### Evaluasi dan tabel komparasi
+
+Evaluator resmi menuliskan Accuracy dan Macro-F1 validasi
+ke `results/<nim>/metrics.json`.
+
+Hash dataset yang digunakan pada hasil validasi terbaru
+TL, Autoencoder, dan Transformer adalah:
+
+`ffcb1966eec8bf6b285607a0e19e97c0`
+
+Hasil CNN yang tersedia masih memiliki hash berbeda,
+yaitu `c52baed61837192bf56ffc47d2b70a88`.
+
+Karena itu, hasil CNN belum dinyatakan sebanding langsung
+dengan ketiga model lain sampai konsistensi data diverifikasi.
+
+Data uji tidak dievaluasi pada demo ini. Opsi `--final`
+hanya digunakan pada sprint terakhir sesuai protokol.
