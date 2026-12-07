@@ -24,3 +24,148 @@ masih perlu dikonfirmasi pembimbing. Jumlah pita dan panjang jendela mengikuti k
 101 bingkai.
 
 Disetujui pembimbing pada: … (tautan *pull request*)
+
+---
+
+## Protokol Sprint 2 — Pembekuan Data dan Eksperimen
+
+### 1. Tujuan Sprint 2
+
+Sprint 2 melanjutkan eksperimen Sprint 1 dengan mempertahankan dataset dan protokol evaluasi yang sama. Fokus utama adalah pemenuhan DoD A melalui eksperimen yang terukur, pengujian tiga seed, dan ablation study, kemudian dilanjutkan dengan pengembangan prototipe B-min.
+
+Tidak dilakukan pengambilan data baru maupun perubahan label pada dataset Sprint 1.
+
+### 2. Identitas dan Integritas Dataset
+
+Dataset yang digunakan adalah sesi `sesi-20261113-200606`, tanggal 13 November 2026, pukul 20.06–21.51 WIB, dengan 288 kondisi eksperimen yang terdiri atas 24 kombinasi dan 12 ulangan.
+
+Hasil verifikasi integritas:
+
+- Seluruh tujuh CSV pada repository identik dengan CSV pada folder sesi asli.
+- Seluruh 106 file WAV sesuai dengan SHA-256 manifest sesi.
+- Berkas `rencana.yaml` sesuai dengan manifest sesi.
+- Sebanyak 114 dari 115 berkas lolos pemeriksaan SHA-256.
+- Berkas `log.txt` memiliki perbedaan hash dan ukuran, yaitu 2105 bytes dibandingkan 2002 bytes pada manifest. Penyebab perbedaan belum teridentifikasi. Isi log tetap menunjukkan 288/288 kondisi selesai dan status akhir Selesai.
+- Tidak dilakukan perubahan terhadap dataset maupun manifest sesi asli untuk menyesuaikan hasil verifikasi.
+
+### 3. Pembekuan Data Hash
+
+Hash tujuh CSV tanpa parameter split:
+
+`49995c7fa09a800959bab64782bb80fa`
+
+Hash berdasarkan evaluator resmi dengan parameter `split:2026`:
+
+`ffcb1966eec8bf6b285607a0e19e97c0`
+
+Hasil pemeriksaan menunjukkan bahwa seluruh 14 artefak `metrics.json` yang tersedia menggunakan hash evaluator tersebut.
+
+Terdapat perbedaan dengan hash yang tercantum pada backlog #24, yaitu:
+
+`8805576847d265c514a619e9bb248f7d`
+
+Perbedaan ini memerlukan konfirmasi pembimbing. Untuk sementara, hash hasil perhitungan evaluator dipertahankan sebagai identitas dataset yang terverifikasi. Tidak dilakukan manipulasi data, manifest, maupun mekanisme perhitungan hash.
+
+### 4. Pembekuan Pembagian Dataset
+
+Pembagian dataset tetap dilakukan berdasarkan unit ulangan, bukan berdasarkan jendela audio secara acak.
+
+- Seed split: 2026.
+- Fold: 0.
+- Train: ulangan 3, 4, 5, 6, 8, 11, dan 12.
+- Validation: ulangan 1.
+- Test: ulangan 2, 7, 9, dan 10.
+
+Jumlah jendela berdasarkan konfigurasi Sprint 1:
+
+- Train: 3024 jendela.
+- Validation: 432 jendela.
+- Test: 1728 jendela.
+- Total: 5184 jendela.
+
+Tidak diperbolehkan adanya unit ulangan yang muncul pada lebih dari satu subset.
+
+### 5. Pembekuan Preprocessing
+
+Konfigurasi utama preprocessing mengikuti Sprint 1:
+
+- Sample rate: 16000 Hz.
+- Durasi kondisi: 20 detik.
+- Pembuangan awal rekaman: 1 detik.
+- Panjang jendela: 2 detik.
+- Pergeseran jendela: 1 detik.
+- Jumlah mel bins: 64.
+- FFT: 1024.
+- Hop length: 320.
+- Rentang frekuensi: 0–8000 Hz.
+- Dimensi log-mel: 64 × 101.
+- Normalisasi dihitung hanya berdasarkan data train dan diterapkan menggunakan statistik yang sama pada validation dan test.
+
+Perubahan panjang jendela atau konfigurasi preprocessing untuk kebutuhan ablation study wajib didokumentasikan secara terpisah. Perubahan tidak boleh menggantikan konfigurasi utama secara diam-diam.
+
+### 6. Pengujian dan Pencegahan Data Leakage
+
+Pengujian protokol dilakukan menggunakan `tests/test_protokol.py`.
+
+Perintah pengujian:
+
+`python -m pytest tests/test_protokol.py -v`
+
+Hasil pengujian awal: 12/12 PASS.
+
+Pengujian mencakup konfigurasi preprocessing, pemotongan jendela, dimensi log-mel, konsistensi pembagian ulangan, reproduktibilitas split, pencegahan kebocoran data, dan aturan pembentukan label.
+
+Pengujian menggunakan data sintetis dan tidak melakukan evaluasi terhadap data test eksperimen.
+
+### 7. Ketentuan Eksperimen Sprint 2
+
+Eksperimen model menggunakan pembagian dataset dan konfigurasi utama yang sama agar hasil antararsitektur dapat dibandingkan secara adil.
+
+Pengujian tiga seed dilakukan tanpa mengubah seed pembagian dataset. Setiap eksperimen mencatat konfigurasi, seed eksperimen, data_hash, hasil evaluasi validation, dan perubahan yang dilakukan.
+
+Metrik pembanding tetap mengikuti ketentuan kasus Tim 6, yaitu Accuracy dan MAE. Macro F1 dari evaluator klasifikasi dapat dicatat sebagai metrik tambahan. MAE yang tidak tersedia pada evaluator klasifikasi dihitung dan dilaporkan secara terpisah.
+
+Ablation study wajib mencatat komponen yang diubah, konfigurasi pembanding, alasan perubahan, dan dampaknya terhadap hasil validation.
+
+### 8. Perlindungan Data Uji
+
+Ulangan 2, 7, 9, dan 10 tetap menjadi data test tertutup.
+
+Data test tidak digunakan untuk training, pemilihan model, penyesuaian hyperparameter, ablation study, maupun pemilihan contoh inferensi selama Sprint 2.
+
+Perintah `--final` tidak dijalankan sebelum evaluasi akhir yang diizinkan pembimbing.
+
+### 9. Persiapan Prototipe B-min
+
+Persiapan prototipe menggunakan contoh inferensi dari subset non-test yang mencakup:
+
+- Kondisi tanpa alat bersuara.
+- Kondisi satu alat bersuara.
+- Kondisi dua atau tiga alat bersuara.
+- Kondisi kipas PWM 128 apabila tersedia.
+
+Pengujian prototipe mencatat ukuran artefak model dalam KB dan waktu inferensi CPU dalam milidetik per jendela.
+
+### 10. Keterbatasan Dataset
+
+Dataset berasal dari satu sesi pengambilan data pada satu ruangan sehingga kemampuan generalisasi terhadap ruangan dan kondisi akustik lain belum dapat disimpulkan.
+
+Kanal pengukuran arus pompa tidak tersedia pada `daya.csv`. Status pompa tetap mengacu pada `aktuator.csv` dan `label.csv`.
+
+Kesalahan klasifikasi yang menjadi perhatian meliputi kemungkinan suara buzzer menutupi suara kipas serta kesulitan membedakan kipas PWM 128 dengan kondisi tanpa alat bersuara.
+
+### 11. Perubahan dari Sprint 1
+
+Tidak terdapat perubahan dataset, aturan label, pembagian ulangan, maupun konfigurasi preprocessing utama.
+
+Perubahan Sprint 2 meliputi:
+
+- Dokumentasi pembekuan protokol.
+- Penambahan pengujian otomatis pemotongan jendela dan pembagian dataset.
+- Verifikasi integritas dataset berdasarkan manifest sesi.
+- Pemeriksaan konsistensi data_hash antarartefak model.
+- Penetapan aturan ablation study dan eksperimen tiga seed.
+- Penegasan perlindungan data test.
+- Persiapan pengukuran performa prototipe B-min.
+
+Status pembekuan: menunggu konfirmasi pembimbing terkait perbedaan data_hash pada backlog #24.
