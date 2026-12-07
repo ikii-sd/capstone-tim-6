@@ -1,57 +1,55 @@
-# Validasi Artefak Autoencoder — Backlog #18
+# Validasi Artefak Autoencoder Sprint 2
 
-## Identitas
+- Status: PASS
+- Waktu: 2026-12-07T22:44:12.938916+07:00
+- Sesi: sesi-20261113-200606
+- Data hash: `ffcb1966eec8bf6b285607a0e19e97c0`
+- Konfigurasi akhir: E1-W0-ep40
+- Seed artefak utama: 1
+- Seed konfigurasi akhir: 1, 2, 3
+- Jumlah eksperimen valid: 6
+- Jumlah validation: 432 per seed
+- Jumlah test: 0
 
-- Nama: Wan Nashwa Alhasni Yuska
-- NIM: 123450077
-- Akun Git: nshaysk
-- Model: Autoencoder (AE)
-- Seed: 1
-- Dataset: sesi-20261113-200606
+## Metrik artefak utama
 
-## Hasil validasi
+| Metrik | Nilai |
+|---|---:|
+| Accuracy | 0.780093 |
+| Macro F1 | 0.820948 |
+| MAE | 0.219907 |
 
-Status pemeriksaan lokal: **PASS**
+## Hasil tiga seed
 
-| Pemeriksaan | Hasil |
-|---|---|
-| Accuracy | 0,738426 |
-| MAE | 0,261574 |
-| Macro F1 | 0,775304 |
-| Jumlah data validasi | 432 |
-| Jumlah data pengujian | 0 |
-| Kesesuaian data_hash | PASS |
-| Kesesuaian CSV sesi | PASS |
-| Pemisahan ulangan | PASS |
-
-Data hash manifest, evaluator, dan metrics.json:
-
-`ffcb1966eec8bf6b285607a0e19e97c0`
-
-## Perbandingan dengan baseline non-DL
-
-| Metrik | Autoencoder | Random Forest |
+| Metrik | Mean | Standard deviation |
 |---|---:|---:|
-| Accuracy | 73,84% | 91,20% |
-| MAE | 0,261574 | 0,087963 |
-| Macro F1 | 77,53% | 89,59% |
+| Accuracy | 0.787037 | 0.022798 |
+| Macro F1 | 0.825252 | 0.028831 |
+| MAE | 0.212963 | 0.022798 |
+| Durasi (s) | 107.043333 | 3.945698 |
 
-Performa AE masih berada di bawah baseline Random Forest. Eksperimen tiga seed dan tuning dilanjutkan pada Sprint 2.
+Standard deviation menggunakan ddof=1.
 
-## Bukti kontribusi
+## Pemeriksaan
 
-- Commit `927c58a`: Training AE data primer seed 1.
-- Commit `3a43564`: Implementasi AE runner.
-- Commit `9fabdfa`: Perubahan jalur model.
-- Commit `8d22558`: Setup folder model.
-- Pengajuan merge: https://github.com/ikii-sd/capstone-tim-6/pull/25
+- PASS: Data hash sesuai MANIFEST dan evaluator.
+- PASS: Ketujuh CSV identik dengan sesi asli.
+- PASS: Seluruh enam eksperimen tervalidasi.
+- PASS: Artefak utama identik dengan seed 1 final.
+- PASS: Metrik sesuai perhitungan ulang.
+- PASS: Konfigurasi akhir konsisten pada tiga seed.
+- PASS: Tidak terdapat kebocoran pembagian ulangan.
+- PASS: Fitur test tidak diproses oleh validator.
+- PASS: Tidak terdapat evaluasi data test.
 
-Keempat commit tercatat atas author Git `nshaysk`, sesuai konfigurasi Git anggota penanggung jawab.
+## Keterbatasan
 
-## Reproduksi validasi
+Validasi dilakukan pada satu sesi dataset.
+Performa AE masih di bawah baseline Random Forest.
+Perbedaan hash pada backlog #24 masih menunggu konfirmasi.
 
-`python -m models.123450077.validate_artifacts`
+## Referensi artefak
 
-Bukti pemeriksaan tersedia pada `results/123450077/artifact_validation.json`.
-
-Validasi dilakukan terhadap artefak pelatihan seed 1 yang sudah tersedia tanpa training ulang. Perubahan runner berupa penambahan MAE otomatis telah lolos pemeriksaan sintaks, tetapi belum diuji melalui pelatihan ulang.
+- `sprint2/summary.json`
+- `sprint2/validation.json`
+- `artifact_validation.json`
