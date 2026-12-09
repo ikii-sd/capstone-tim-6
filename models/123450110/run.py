@@ -1,4 +1,5 @@
 
+import subprocess
 from pathlib import Path
 import argparse
 import time
@@ -51,8 +52,27 @@ def ke_tensor(X, y=None):
     return X_tensor, y_tensor
 
 
+def hitung_bobot_kelas(y):
+    jumlah_kelas = np.bincount(y, minlength=N_KELAS)
+
+    if np.any(jumlah_kelas == 0):
+        raise ValueError(
+            "Ada kelas yang tidak ditemukan pada data training."
+        )
+
+    bobot = len(y) / (N_KELAS * jumlah_kelas)
+    return torch.tensor(bobot, dtype=torch.float32)
+
+
 # TRAINING DAN PREDIKSI
-def latih_dan_prediksi(seed, fold=0, final=False, perangkat="cpu"):
+def latih_dan_prediksi(
+    seed,
+    fold=0,
+    final=False,
+    perangkat="cpu",
+    gunakan_positional=True,
+    gunakan_class_weighting=False,
+):
     atur_seed(seed)
 
     device = torch.device(perangkat)
@@ -90,17 +110,27 @@ def latih_dan_prediksi(seed, fold=0, final=False, perangkat="cpu"):
         dataset,
         batch_size=BATCH_SIZE,
         shuffle=True,
-        generator=generator
+        generator=generator,
     )
 
-    model = TransformerKlasifikasi().to(device)
+    model = TransformerKlasifikasi(
+        gunakan_positional=gunakan_positional
+    ).to(device)
 
     optimizer = torch.optim.AdamW(
         model.parameters(),
         lr=LEARNING_RATE,
-        weight_decay=WEIGHT_DECAY
+        weight_decay=WEIGHT_DECAY,
     )
 
+    bobot_kelas = None
+
+    if gunakan_class_weighting:
+        bobot_kelas = hitung_bobot_kelas(ytr).to(device)
+        print(f"Bobot kelas: {bobot_kelas.cpu().numpy()}")
+
+    print(f"Positional embedding: {gunakan_positional}")
+    print(f"Class weighting: {gunakan_class_weighting}")
     print(f"\nMemulai training Transformer pada {device}...")
 
     for epoch in range(EPOCHS):
@@ -121,7 +151,11 @@ def latih_dan_prediksi(seed, fold=0, final=False, perangkat="cpu"):
                     f"didapatkan {logits.shape}"
                 )
 
-            loss = torch.nn.functional.cross_entropy(logits, yb)
+            loss = torch.nn.functional.cross_entropy(
+                logits,
+                yb,
+                weight=bobot_kelas,
+            )
 
             loss.backward()
             optimizer.step()
@@ -178,28 +212,59 @@ def main():
         "--fold",
         type=int,
         choices=[0, 1, 2],
-        default=0
+        default=0,
     )
     parser.add_argument("--final", action="store_true")
     parser.add_argument(
         "--perangkat",
         choices=["cpu", "cuda"],
-        default="cpu"
+        default="cpu",
+    )
+    parser.add_argument(
+        "--tanpa-positional",
+        action="store_true",
+        help="Menonaktifkan positional embedding untuk ablation.",
+    )
+    parser.add_argument(
+        "--class-weighting",
+        action="store_true",
+        help="Mengaktifkan pembobotan kelas.",
+    )
+    parser.add_argument(
+        "--tag",
+        default="default",
+        help="Nama pembeda eksperimen.",
+    )
+    parser.add_argument(
+        "--out-metrics",
+        type=Path,
+        default=None,
+        help="Lokasi khusus penyimpanan metrics.json.",
     )
 
     args = parser.parse_args()
+
+    gunakan_positional = not args.tanpa_positional
 
     print("=" * 55)
     print("CAPSTONE TIM 6 - TRANSFORMER")
     print("=" * 55)
 
-    print(f"NIM       : {NIM}")
-    print(f"Seed      : {args.seed}")
-    print(f"Fold      : {args.fold}")
-    print(f"Final     : {args.final}")
-    print(f"Perangkat : {args.perangkat}")
+    print(f"NIM                 : {NIM}")
+    print(f"Seed                : {args.seed}")
+    print(f"Fold                : {args.fold}")
+    print(f"Final               : {args.final}")
+    print(f"Perangkat           : {args.perangkat}")
+    print(f"Positional embedding: {gunakan_positional}")
+    print(f"Class weighting     : {args.class_weighting}")
+    print(f"Tag eksperimen      : {args.tag}")
 
-    folder_hasil = Path("results") / NIM / f"fold_{args.fold}"
+    folder_hasil = (
+        Path("results")
+        / NIM
+        / args.tag
+        / f"seed_{args.seed}_fold_{args.fold}"
+    )
     folder_hasil.mkdir(parents=True, exist_ok=True)
 
     waktu_mulai = time.time()
@@ -208,7 +273,9 @@ def main():
         seed=args.seed,
         fold=args.fold,
         final=args.final,
-        perangkat=args.perangkat
+        perangkat=args.perangkat,
+        gunakan_positional=gunakan_positional,
+        gunakan_class_weighting=args.class_weighting,
     )
 
     path_val = folder_hasil / "pred_val.npy"
@@ -226,12 +293,32 @@ def main():
 
     durasi = time.time() - waktu_mulai
 
+    perintah_evaluasi = [
+        sys.executable,
+        "-m",
+        "src.common.evaluate",
+        "--nim", NIM,
+        "--model", JALUR,
+        "--seed", str(args.seed),
+        "--pred-val", str(path_val),
+        "--durasi", str(durasi),
+        "--perangkat",
+        "cpu laptop" if args.perangkat == "cpu" else "cuda",
+    ]
+
+    if args.final and pred_test is not None:
+        perintah_evaluasi.extend(["--pred-test", str(path_test)])
+
+    if args.out_metrics is not None:
+        args.out_metrics.parent.mkdir(parents=True, exist_ok=True)
+        perintah_evaluasi.extend(["--out", str(args.out_metrics)])
+
+    print("\nMenjalankan evaluator resmi...", flush=True)
+    subprocess.run(perintah_evaluasi, check=True)
+
+    print("Evaluasi Transformer selesai.")
     print(f"\nDurasi: {durasi:.2f} detik")
-    print("\nTraining Transformer selesai.")
-    print(
-        "Catatan: evaluator resmi belum dijalankan; "
-        "hasil ini belum merupakan evaluasi akhir."
-    )
+    print("\nTraining dan evaluasi resmi Transformer selesai.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,56 @@
+{
+  "status": "PASS",
+  "data_hash": "ffcb1966eec8bf6b285607a0e19e97c0",
+  "jumlah_eksperimen": 6,
+  "n_test": 0,
+  "validasi": [
+    {
+      "varian": "E0-W0",
+      "seed": 1,
+      "status": "PASS",
+      "metrics_sha256": "aaa7a494e9ae935644fc0aa5f760f81b56bce7b8cbf41b5154aef4b26aff57e7",
+      "pred_sha256": "357a64687d17bf0dd76a90754c6a2913fa1c2d04cbf33ea9712f3318441f7e18",
+      "config_sha256": "267614705ce645283a34e56621d2451c4e521dcf07a1a73661b2125494c23654"
+    },
+    {
+      "varian": "E1-W0",
+      "seed": 1,
+      "status": "PASS",
+      "metrics_sha256": "d7d536c49755ec1ff4283b917c29611b8ced83b2db6036c1d4584b96457635f4",
+      "pred_sha256": "46fd2be40f4ff0e3f35a3153245726ed9ac20d22f7cbd141a73c25a62d4b33ab",
+      "config_sha256": "3c8d279fd7553d0407a71df889ea35f2f65a4a3f42ce81d407bfe790efc905a3"
+    },
+    {
+      "varian": "E1-W1",
+      "seed": 1,
+      "status": "PASS",
+      "metrics_sha256": "a8aed0243e69a06ab8ff9954ef5a1e7599b6293efa65e7b78173ab991555bd5c",
+      "pred_sha256": "c5b560b3eb9f032fe59776e727c9e2ed238f53aa2c7ae0d62d4ae6165341fb96",
+      "config_sha256": "a7b1e409bdb977124ce8f64f3c14179d2b281c82d07e97d3d8da46f0003deb4b"
+    },
+    {
+      "varian": "E1-W0-ep40",
+      "seed": 1,
+      "status": "PASS",
+      "metrics_sha256": "92cf527852ca6d08071dc159e232640809ccbd9d00aab07efa3053dc78740f88",
+      "pred_sha256": "223edfcf41c22a5b7defb4b316f13784b3063d9e6a22dfd2e32522cd9e28d30c",
+      "config_sha256": "f002b495fb22a9d14c74134ef23b5e0340d32d1b01a119607f0e1382c1315cca"
+    },
+    {
+      "varian": "E1-W0-ep40",
+      "seed": 2,
+      "status": "PASS",
+      "metrics_sha256": "8e655a674eb0ed595aa5f241feb2050f5f2e909e9ee7b0283c92e67e987cf91c",
+      "pred_sha256": "e070a6934569a91149b23424711e01eba610b9cf240ccb0195f650fa9ae99a7b",
+      "config_sha256": "c096e47927f9b166e4f6c763dc641157394c1cb4a1b864a89fa81b6936ab0a4a"
+    },
+    {
+      "varian": "E1-W0-ep40",
+      "seed": 3,
+      "status": "PASS",
+      "metrics_sha256": "08bf60365805b5710222c222f8478e5f5e5f5c855cfc34b9788e87ccf6c65334",
+      "pred_sha256": "c97f9d37a09301adc750ab23ec500fcbb992a97ec34c05fc58aa1c954635b6a9",
+      "config_sha256": "42cbb38ec8c59625d26d08fd76e165035268e31dfb3e0e76f1db78df5f03675d"
+    }
+  ]
+}

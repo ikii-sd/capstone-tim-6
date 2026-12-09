@@ -1,0 +1,42 @@
+{
+  "konfigurasi": {
+    "seed": "2",
+    "freeze_blocks": "3",
+    "epoch": "25",
+    "batch": "64",
+    "lr": "0.0005",
+    "wd": "0.01",
+    "dropout": "0.3",
+    "norm_emb": "False",
+    "data_hash": "ffcb1966eec8bf6b285607a0e19e97c0",
+    "kode_sha256": "8064cad2d8a16032dfb0f83bf89adeaa6aecfd7e824040b28ca1b8a8db07a2b2"
+  },
+  "device": "cuda",
+  "val_mae": 0.0787037037037037,
+  "confusion_matrix": [
+    [
+      36,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      123,
+      21,
+      0
+    ],
+    [
+      0,
+      0,
+      179,
+      1
+    ],
+    [
+      0,
+      0,
+      12,
+      60
+    ]
+  ]
+}
