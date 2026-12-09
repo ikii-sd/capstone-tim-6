@@ -13,8 +13,11 @@ class TransformerKlasifikasi(nn.Module):
         num_classes=4,
         max_seq_len=101,
         dropout=0.1,
+        gunakan_positional=True,
     ):
         super().__init__()
+
+        self.gunakan_positional = gunakan_positional
 
         self.input_projection = nn.Linear(n_mel, d_model)
 
@@ -45,9 +48,10 @@ class TransformerKlasifikasi(nn.Module):
             raise ValueError("Input harus berbentuk [B, 64, 101]")
 
         x = x.transpose(1, 2)
-
         x = self.input_projection(x)
-        x = x + self.positional_embedding[:, :x.shape[1], :]
+
+        if self.gunakan_positional:
+            x = x + self.positional_embedding[:, :x.shape[1], :]
 
         x = self.encoder(x)
         x = x.mean(dim=1)
