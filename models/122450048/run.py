@@ -41,6 +41,22 @@ def pusat_pita() -> np.ndarray:
     return freq[bank.argmax(axis=1)]
 
 
+def jumlah_bingkai(n_bingkai: int, jendela_s: float) -> int:
+    """Bingkai yang dipakai bila jendela dipersingkat, tanpa mengubah protokol beku.
+
+    Log-mel protokol: jendela 2 detik -> 101 bingkai (hop 20 ms). Memotong ``n`` bingkai
+    pertama setara jendela ``2 * n / 101`` detik dengan geseran tetap 1 detik, karena
+    jendela berikutnya memang dimulai 1 detik sesudahnya. Tidak ada jendela baru yang
+    dibentuk, jadi pembagian ulangan dan jumlah contoh tidak berubah.
+    """
+    if jendela_s >= data.JENDELA_S:
+        return n_bingkai
+    n = int(round(n_bingkai * jendela_s / data.JENDELA_S))
+    if n < 8:
+        raise ValueError(f"--jendela-s {jendela_s} hanya menyisakan {n} bingkai; model butuh minimal 8")
+    return n
+
+
 def jumlah_pita(hz_maks: float) -> int:
     """Banyak pita mel terendah yang pusatnya <= hz_maks."""
     n = int((pusat_pita() <= hz_maks).sum())
@@ -97,9 +113,16 @@ def latih_dan_prediksi(seed: int, final: bool, hp: argparse.Namespace):
         print(f"ablation pita: {n_pita}/{data.N_MEL} pita terendah dipakai "
               f"(pusat tertinggi {pusat[n_pita - 1]:.0f} Hz)", flush=True)
 
+    n_bingkai_penuh = int(np.asarray(Xtr).shape[2])
+    n_bingkai = jumlah_bingkai(n_bingkai_penuh, hp.jendela_s)
+    if n_bingkai < n_bingkai_penuh:
+        print(f"ablation jendela: {n_bingkai}/{n_bingkai_penuh} bingkai pertama dipakai "
+              f"(~{data.JENDELA_S * n_bingkai / n_bingkai_penuh:.2f} detik, geseran tetap "
+              f"{data.GESER_S} detik)", flush=True)
+
     def ke_tensor(X):
-        X = np.asarray(X, dtype=np.float32)[:, :n_pita, :]
-        return torch.from_numpy(X)[:, None]            # (N, 1, n_pita, 101)
+        X = np.asarray(X, dtype=np.float32)[:, :n_pita, :n_bingkai]
+        return torch.from_numpy(X)[:, None]            # (N, 1, n_pita, n_bingkai)
 
     X, y = ke_tensor(Xtr), torch.from_numpy(np.asarray(ytr, dtype=np.int64))
     Xv, yv = ke_tensor(Xva), np.asarray(yva)
@@ -113,7 +136,7 @@ def latih_dan_prediksi(seed: int, final: bool, hp: argparse.Namespace):
     model = bangun_model(torch, hp.dropout, not hp.tanpa_bn)
     opt = torch.optim.AdamW(model.parameters(), lr=hp.lr, weight_decay=hp.wd)
 
-    terbaik, state = -1.0, None
+    terbaik, state, epoch_terpilih, acc_akhir = -1.0, None, 0, float("nan")
     for epoch in range(hp.epoch):
         model.train()
         urut = torch.randperm(len(X))
@@ -128,9 +151,15 @@ def latih_dan_prediksi(seed: int, final: bool, hp: argparse.Namespace):
         acc = float((prediksi(torch, model, Xv) == yv).mean())
         print(f"epoch {epoch + 1}/{hp.epoch}  loss {total / len(X):.4f}  val_acc {acc:.4f}", flush=True)
         if acc > terbaik:
-            terbaik, state = acc, copy.deepcopy(model.state_dict())
+            terbaik, state, epoch_terpilih = acc, copy.deepcopy(model.state_dict()), epoch + 1
+        acc_akhir = acc
 
     model.load_state_dict(state)               # pakai epoch dengan val_acc terbaik
+    # Epoch dipilih memakai data validasi, jadi val_acc epoch itu adalah skor SELEKSI,
+    # bukan taksiran netral: ia maksimum atas hp.epoch kali melihat data validasi.
+    # val_acc epoch terakhir dilaporkan bersamanya sebagai pembanding tanpa seleksi.
+    print(f"seleksi: epoch {epoch_terpilih}/{hp.epoch} dipilih (val_acc {terbaik:.4f}); "
+          f"epoch terakhir {acc_akhir:.4f}; bias seleksi {terbaik - acc_akhir:+.4f}", flush=True)
     pred_val = prediksi(torch, model, Xv)
     pred_test = prediksi(torch, model, ke_tensor(Xte)) if final and Xte is not None else None
 
@@ -142,8 +171,14 @@ def latih_dan_prediksi(seed: int, final: bool, hp: argparse.Namespace):
             salah[f"{int(b)}->{int(p)}"] = salah.get(f"{int(b)}->{int(p)}", 0) + 1
     print(f"val_mae {mae:.6f} | jendela salah {int((yv != pred_val).sum())}/{len(yv)} | pola {salah}", flush=True)
 
-    ringkas = {"val_mae": mae, "n_pita": n_pita,
+    ringkas = {"val_mae": mae, "epoch_terpilih": int(epoch_terpilih),
+               "val_acc_epoch_terpilih": float(terbaik),
+               "val_acc_epoch_akhir": float(acc_akhir),
+               "bias_seleksi": float(terbaik - acc_akhir),
+               "n_pita": n_pita,
                "pita_hz_maks": float(pusat[n_pita - 1]),
+               "n_bingkai": n_bingkai,
+               "jendela_detik": round(data.JENDELA_S * n_bingkai / n_bingkai_penuh, 3),
                "bobot_kelas": bool(hp.bobot_kelas),
                "jendela_salah": int((yv != pred_val).sum()),
                "pola_kesalahan": salah}
@@ -163,6 +198,8 @@ def main() -> None:
     ap.add_argument("--tanpa-bn", action="store_true", help="ablation: tanpa BatchNorm")
     ap.add_argument("--bobot-kelas", action="store_true",
                     help="ablation W1: bobot kebalikan frekuensi pada cross-entropy")
+    ap.add_argument("--jendela-s", type=float, default=float(data.JENDELA_S),
+                    help="ablation J1: pakai hanya detik pertama tiap jendela log-mel; bawaan 2 = jendela penuh")
     ap.add_argument("--pita-hz", type=float, default=data.FMAX,
                     help="ablation P1: pakai pita mel yang pusatnya <= nilai ini (Hz); bawaan 8000 = semua pita")
     ap.add_argument("--tag", default=None,
@@ -173,6 +210,17 @@ def main() -> None:
     durasi = time.time() - t0
     out = AKAR / "results" / NIM
     out.mkdir(parents=True, exist_ok=True)
+    # Run ber-tag adalah varian ablation, bukan konfigurasi akhir. Evaluator resmi
+    # (src/common/evaluate.py, tak boleh diubah) selalu menulis metrics.json, dan arsip
+    # di bawah membacanya dari sana; jadi artefak resmi disimpan dulu lalu dipulihkan,
+    # supaya "Periksa artefak" tetap membandingkan konfigurasi akhir dengan HEAD.
+    cadangan = {}
+    if a.tag:
+        for nama in ("metrics.json", "pred_val.npy"):
+            berkas = out / nama
+            if berkas.exists():
+                cadangan[nama] = berkas.read_bytes()
+
     np.save(out / "pred_val.npy", np.asarray(pred_val))
     perintah = [sys.executable, "-m", "src.common.evaluate", "--nim", NIM, "--model", JALUR, "--seed", str(a.seed),
                 "--pred-val", str(out / "pred_val.npy"), "--durasi", f"{durasi:.1f}", "--perangkat", a.perangkat]
@@ -185,16 +233,29 @@ def main() -> None:
         hasil = json.loads((out / "metrics.json").read_text("utf-8"))
         hasil["tag"] = a.tag
         hasil["varian"] = {"bobot_kelas": ringkas["bobot_kelas"], "n_pita": ringkas["n_pita"],
-                           "pita_hz_maks": ringkas["pita_hz_maks"], "tanpa_bn": bool(a.tanpa_bn),
+                           "pita_hz_maks": ringkas["pita_hz_maks"],
+                           "n_bingkai": ringkas["n_bingkai"], "jendela_detik": ringkas["jendela_detik"],
+                           "tanpa_bn": bool(a.tanpa_bn),
                            "epoch": a.epoch, "batch": a.batch, "lr": a.lr, "wd": a.wd, "dropout": a.dropout}
         hasil["metrik"]["val_mae"] = ringkas["val_mae"]
         hasil["jendela_salah"] = ringkas["jendela_salah"]
+        for k in ("epoch_terpilih", "val_acc_epoch_terpilih", "val_acc_epoch_akhir", "bias_seleksi"):
+            hasil[k] = ringkas[k]
         hasil["pola_kesalahan"] = ringkas["pola_kesalahan"]
         arsip = out / "ablation"
         arsip.mkdir(parents=True, exist_ok=True)
         (arsip / f"{a.tag}.json").write_text(json.dumps(hasil, indent=2) + "\n", encoding="utf-8")
         np.save(arsip / f"{a.tag}_pred_val.npy", np.asarray(pred_val))
         print(f"arsip ablation -> results/{NIM}/ablation/{a.tag}.json", flush=True)
+
+        for nama, isi in cadangan.items():
+            (out / nama).write_bytes(isi)
+        if cadangan:
+            print(f"artefak resmi dipulihkan: {', '.join(sorted(cadangan))} "
+                  "(run ber-tag tidak menimpanya)", flush=True)
+        else:
+            print("PERINGATAN: belum ada artefak resmi untuk dipulihkan; "
+                  "jalankan konfigurasi akhir tanpa --tag sebelum commit.", flush=True)
 
 
 if __name__ == "__main__":
