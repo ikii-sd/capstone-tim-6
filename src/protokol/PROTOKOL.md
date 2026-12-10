@@ -129,11 +129,17 @@ Ablation study wajib mencatat komponen yang diubah, konfigurasi pembanding, alas
 
 ### 8. Perlindungan Data Uji
 
-Ulangan 2, 7, 9, dan 10 tetap menjadi data test tertutup.
+Ulangan 2, 7, 9, dan 10 tetap ditetapkan sebagai data test pada split resmi fold 0.
 
-Data test tidak digunakan untuk training, pemilihan model, penyesuaian hyperparameter, ablation study, maupun pemilihan contoh inferensi selama Sprint 2.
+Data test tidak boleh digunakan untuk training, pemilihan model, penyesuaian hyperparameter, ablation study, maupun pemilihan contoh inferensi selama Sprint 2.
 
-Perintah `--final` tidak dijalankan sebelum evaluasi akhir yang diizinkan pembimbing.
+Berdasarkan pemeriksaan Penjaga Data pada 10 Desember 2026, kelima artefak metrics.json resmi Sprint 2 memiliki data_hash yang sama dengan MANIFEST tim dan n_test=0. Artefak tersebut hanya melaporkan hasil validasi.
+
+Artefak evaluasi test historis tercatat pada commit 265b67e tanggal 18 November 2026 dalam results/123450110/test_metrics.json, sebelum Sprint 2. Asal perintah, seed, dan split aktual yang menghasilkan artefak tersebut masih memerlukan klarifikasi pemilik artefak.
+
+Metrik test historis tidak digunakan dalam tabel komparasi Sprint 2. Integrasi Sprint 2 menggunakan hasil validasi konfigurasi akhir masing-masing model.
+
+Perintah `--final` hanya boleh dijalankan oleh Penjaga Data pada evaluasi akhir yang diizinkan pembimbing.
 
 ### 9. Persiapan Prototipe B-min
 
