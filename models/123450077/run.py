@@ -283,12 +283,19 @@ def latih_dan_prediksi(seed: int):
 # PROGRAM UTAMA
 # ============================================================
 
+
 def main():
-    parser = argparse.ArgumentParser()
+    import json
+    import shutil
+
+    parser = argparse.ArgumentParser(
+        description="Autoencoder final Sprint 2 - Tim 6"
+    )
 
     parser.add_argument(
         "--seed",
         type=int,
+        choices=[1, 2, 3],
         default=1
     )
 
@@ -308,70 +315,107 @@ def main():
         smoke_test()
         return
 
-    print("Menyiapkan data primer meja...")
+    # Import setelah fungsi model tersedia.
+    import run_sprint2 as sprint2
 
-    waktu_awal = time.time()
+    # Konfigurasi final Sprint 2.
+    encoder = "E1"
+    weight = "W0"
 
-    pred_val = latih_dan_prediksi(args.seed)
+    sprint2.EPOCH_CLASSIFIER = 40
 
-    durasi = time.time() - waktu_awal
+    # Pisahkan hasil integrasi dari arsip eksperimen.
+    sprint2.OUTPUT = (
+        AKAR / "results" / NIM / "integrasi_sprint2"
+    )
 
-    print("Training selesai.")
-    print("Jumlah prediksi validasi:", len(pred_val))
+    print("=" * 60)
+    print("AUTOENCODER FINAL SPRINT 2")
+    print("Konfigurasi: E1-W0-ep40")
+    print("Seed:", args.seed)
+    print("Pretraining:", sprint2.EPOCH_PRETRAIN)
+    print("Classifier:", sprint2.EPOCH_CLASSIFIER)
+    print("Class weight: OFF")
+    print("Evaluasi: VALIDATION ONLY")
+    print("=" * 60)
 
-    output_dir = AKAR / "results" / NIM
-    output_dir.mkdir(parents=True, exist_ok=True)
+    # Verifikasi hash dataset.
+    data_hash = sprint2.periksa_hash()
 
-    file_val = output_dir / "pred_val.npy"
-    np.save(file_val, pred_val)
+    # Memuat train dan validation tanpa fitur test.
+    Xtr, ytr, Xva, yva = sprint2.muat_non_test()
 
-    # Evaluasi resmi menggunakan hash MANIFEST asli.
-    perintah = [
-        "evaluate",
-        "--nim", NIM,
-        "--model", JALUR,
-        "--seed", str(args.seed),
-        "--pred-val", str(file_val),
-        "--durasi", f"{durasi:.1f}",
-        "--perangkat", args.perangkat
-    ]
+    print("Shape train:", Xtr.shape)
+    print("Shape validation:", Xva.shape)
 
-    argv_awal = sys.argv
+    # Training konfigurasi final.
+    pred_val, durasi = sprint2.eksperimen(
+        Xtr,
+        ytr,
+        Xva,
+        yva,
+        args.seed,
+        encoder,
+        weight
+    )
 
-    try:
-        sys.argv = perintah
-        evaluate.main()
-    finally:
-        sys.argv = argv_awal
+    # Simpan hasil masing-masing seed.
+    sprint2.simpan_hasil(
+        pred_val,
+        yva,
+        args.seed,
+        encoder,
+        weight,
+        durasi,
+        data_hash
+    )
 
-    # Tambahkan MAE tanpa mengubah evaluator resmi tim.
-    import json
-    from src.protokol.data import muat
+    folder_seed = (
+        sprint2.OUTPUT
+        / "E1-W0-ep40"
+        / f"seed_{args.seed}"
+    )
 
-    _, _, _, y_val, _, _ = muat()
-
-    y_val = np.asarray(y_val, dtype=np.int64)
-    pred_val = np.asarray(pred_val, dtype=np.int64)
-
-    assert y_val.shape == pred_val.shape
-
-    val_mae = float(np.abs(y_val - pred_val).mean())
-
-    file_metrics = output_dir / "metrics.json"
+    # Sesuaikan informasi perangkat.
+    file_metrics = folder_seed / "metrics.json"
 
     metrics = json.loads(
         file_metrics.read_text(encoding="utf-8")
     )
 
-    metrics["metrik"]["val_mae"] = round(val_mae, 6)
+    metrics["perangkat"] = args.perangkat
+
+    assert metrics["seed"] == args.seed
+    assert metrics["data_hash"] == data_hash
+    assert metrics["n_val"] == 432
+    assert metrics["n_test"] == 0
+    assert metrics["model"] == "ae"
 
     file_metrics.write_text(
-        json.dumps(metrics, indent=2, ensure_ascii=False) + "\n",
+        json.dumps(metrics, indent=2) + "\n",
         encoding="utf-8"
     )
 
-    print("Validation MAE:", round(val_mae, 6))
-    print("Proses run.py selesai!")
+    # Output standar yang dibaca run_all.py.
+    output_dir = AKAR / "results" / NIM
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    for nama in ["pred_val.npy", "metrics.json"]:
+        shutil.copy2(
+            folder_seed / nama,
+            output_dir / nama
+        )
+
+    print("\n=== INTEGRASI SPRINT 2 SELESAI ===")
+    print("Konfigurasi: E1-W0-ep40")
+    print("Seed:", args.seed)
+    print("Data hash:", data_hash)
+    print("Accuracy:", metrics["metrik"]["val_acc"])
+    print("Macro F1:", metrics["metrik"]["val_macro_f1"])
+    print("MAE:", metrics["metrik"]["val_mae"])
+    print("Output standar:", output_dir)
+    print("Arsip per seed:", folder_seed)
+    print("Data test tidak dievaluasi.")
 
 
 if __name__ == "__main__":
