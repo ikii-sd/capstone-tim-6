@@ -26,11 +26,24 @@ hanya log.txt yang berbeda.
 | Transfer Learning | [Konfigurasi akhir](122450138/SPRINT-2-TL.md), seed 1–3 | 0.948302 ± 0.012749 | 0.051698 ± 0.012749 | 0.948312 ± 0.012376 |
 | Transformer | Konfigurasi Sprint 2, seed 1–3, prediksi dari cabang Ihsan | 0.925154 ± 0.051778 | 0.074846 ± 0.051778 | 0.905693 ± 0.043369 |
 | Autoencoder | [E1-W0-ep40](../results/123450077/sprint2/summary.json), seed 1–3 | 0.787037 ± 0.022798 | 0.212963 ± 0.022798 | 0.825252 ± 0.028831 |
-| CNN | Bukti Sprint 1 pada main, seed 3 | 0.997685 | 0.002315 | 0.998439 |
-| MFCC + Random Forest | Bukti Sprint 1 pada main, seed 2026 | 0.912037 | 0.087963 | 0.895914 |
+| CNN | [B0, checkpoint terpilih](../models/122450048/catatan.md), seed 1–3 | 0.9985 ± 0.0013 | 0.0015 ± 0.0013 | 0.9987 ± 0.0012 |
+| MFCC + Random Forest | [26 koefisien](baseline/SPRINT-2-NONDL.md), seed 1–3 | 0.9707 ± 0.0187 | 0.0293 ± 0.0187 | 0.9746 ± 0.0159 |
 
-Accuracy dan MAE dihitung ulang dari prediksi tersimpan dan label validasi
-lokal untuk kelima jalur. Macro-F1 TL, Transformer dan AE juga dihitung ulang. Artefak tersebut memiliki n_test=0.
+Angka Sprint 2 dihimpun dari bukti per jalur. Hasil ini mendahului reproduksi
+terpadu #25. CNN memilih checkpoint berdasarkan validasi, sehingga angka
+0.9985 dapat mengandung bias seleksi. Akurasi pada epoch terakhir adalah
+0.9908 ± 0.0061. Bandingkan hasil dengan memperhatikan aturan checkpoint.
+
+### Ringkasan ablasi
+
+| Jalur | Perubahan yang diuji | Temuan validasi dan bukti |
+|---|---|---|
+| CNN | Jendela audio dan bobot kelas | Konfigurasi B0 dipertahankan. [Tabel CNN](../models/122450048/catatan.md) |
+| TL | Backbone beku penuh dan penghapusan dropout serta weight decay | MAE masing-masing 0.155864 dan 0.060185, dibanding 0.051698 pada acuan. [Tabel TL](122450138/SPRINT-2-TL.md) |
+| Transformer | Positional embedding dimatikan dan class weighting diaktifkan | Accuracy seed 1 berturut-turut 0.951389 dan 0.960648, dengan acuan 0.949074. [Tabel Transformer](../models/123450110/catatan.md) |
+| AE | Varian encoder dan bobot kelas | Pada seed 1, E0-W0 0.509259, E1-W0 0.729167, E1-W1 0.581019. Konfigurasi final E1-W0 memakai 40 epoch classifier. [Tabel AE](../models/123450077/catatan.md) |
+| Non-DL | Jumlah koefisien MFCC dan bobot kelas | Konfigurasi 26 koefisien dipertahankan. [Tabel MFCC + RF](baseline/SPRINT-2-NONDL.md) |
+
 Repo juga memiliki `results/123450110/test_metrics.json` sejak commit [265b67e](https://github.com/ikii-sd/capstone-tim-6/commit/265b67e).
 Riwayat evaluasi file tersebut perlu dikonfirmasi kepada Penjaga Data sebelum
 menyatakan bahwa data uji belum pernah dibuka. Angkanya tidak masuk tabel ini.
@@ -53,15 +66,15 @@ Pengukuran awal purwarupa CNN B0 pada cabang Ihsan menunjukkan Accuracy validasi
 
 Finalisasi pemilihan purwarupa dilakukan setelah hasil Backlog #25 tersedia. Kandidat CNN B0 pada Backlog #26 telah memiliki bukti ekspor ONNX, ukuran artefak 98.08 KB, dan median latensi end-to-end 2.26085 ms untuk satu jendela audio 2 detik. Hasil tersebut perlu dibandingkan dengan jalur lain menggunakan cakupan pengukuran dan perangkat yang setara. Pemilihan akhir mempertimbangkan performa validasi, ukuran artefak, serta latensi CPU, bukan hanya Accuracy tertinggi.
 
-Perintah target #25 adalah `python run_all.py --seeds 1 2 3`. Pada commit [74cacad](https://github.com/ikii-sd/capstone-tim-6/commit/74cacad), runner memanggil run.py generik dan baseline satu seed, sehingga belum membuktikan integrasi konfigurasi akhir dan tabel Sprint 2.
-
+Perintah target #25 adalah `python run_all.py --seeds 1 2 3`. Runner telah
+diperbarui di PR #44 dan entry point AE serta Transformer di PR #45 dan #47.
+Tabel hasil dari satu eksekusi penuh masih perlu dilampirkan oleh integrator.
 
 ## Pembagian kerja
 
 | Anggota | NIM | Jalur dan tanggung jawab | Bukti audit GitHub |
 |---|---|---|---|
-| David Boby C. Nainggolan | 122450048 | CNN #19, integrasi #25, portofolio #27 | [5c34000](https://github.com/ikii-sd/capstone-tim-6/commit/5c34000) dan [5f1566b](https://github.com/ikii-sd/capstone-tim-6/commit/5f1566b) berisi bukti Sprint 1. Run empat jalur melewati baseline dan menggunakan argumen bawaan. |
+| David Boby C. Nainggolan | 122450048 | CNN #19, non-DL #23, integrasi #25, portofolio #27 | [PR #42](https://github.com/ikii-sd/capstone-tim-6/pull/42), [PR #43](https://github.com/ikii-sd/capstone-tim-6/pull/43), dan [PR #44](https://github.com/ikii-sd/capstone-tim-6/pull/44). |
 | Ahmad Rizqi | 122450138 | TL #20, laporan dan koordinasi #28 | [Eksperimen TL](122450138/SPRINT-2-TL.md), [catatan sprint](../sprint/sprint-2/122450138.md), [AI Log](../AI_LOG.md). |
 | Wan Nashwa Alhasni Yuska | 123450077 | AE #22 dan protokol #24 | [651d396](https://github.com/ikii-sd/capstone-tim-6/commit/651d396) masuk melalui [PR #39](https://github.com/ikii-sd/capstone-tim-6/pull/39) dan memuat ablasi serta hasil final tiga seed. Protokol [d9414a7](https://github.com/ikii-sd/capstone-tim-6/commit/d9414a7) mencatat selisih hash kartu. |
-| Ihsan Maulana Yusuf | 123450110 | Transformer #21 dan purwarupa #26 | [PR #40](https://github.com/ikii-sd/capstone-tim-6/pull/40) memuat dua ablasi dan metrik tiga seed. Commit cabang [c230037](https://github.com/ikii-sd/capstone-tim-6/commit/c230037) menambah prediksi. Bukti B-min belum ditemukan pada snapshot audit. |
-| Belum teridentifikasi | — | Pembanding non-DL #23 | Baseline lama tersedia. Belum ditemukan seri ablation dan tiga seed Sprint 2. |
+| Ihsan Maulana Yusuf | 123450110 | Transformer #21 dan purwarupa #26 | [PR #40](https://github.com/ikii-sd/capstone-tim-6/pull/40) memuat dua ablasi dan metrik tiga seed. Commit cabang [c230037](https://github.com/ikii-sd/capstone-tim-6/commit/c230037) menambah prediksi. Bukti kandidat CNN B0 tersedia di [folder B-min](../models/123450110/bmin). |
