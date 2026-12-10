@@ -1,0 +1,22 @@
+{
+  "model": "CNN B0 ONNX",
+  "n_validasi": 432,
+  "prediksi_identik_dengan_pytorch": true,
+  "prediksi_berbeda": 0,
+  "akurasi_onnx": 0.9976851851851852,
+  "ukuran_total_artefak_kb": 98.08,
+  "latensi_model_saja": {
+    "median_ms": 0.2149,
+    "p95_ms": 0.31220999999999993,
+    "rata_rata_ms": 0.22839600000000002,
+    "ulangan": 100
+  },
+  "latensi_end_to_end_logmel_2_detik": {
+    "median_ms": 2.26085,
+    "p95_ms": 3.444775,
+    "rata_rata_ms": 2.474481,
+    "ulangan": 100
+  },
+  "perangkat": "CPU",
+  "data_test_digunakan": 0
+}

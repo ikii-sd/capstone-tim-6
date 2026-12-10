@@ -35,24 +35,26 @@ Repo juga memiliki `results/123450110/test_metrics.json` sejak commit [265b67e](
 Riwayat evaluasi file tersebut perlu dikonfirmasi kepada Penjaga Data sebelum
 menyatakan bahwa data uji belum pernah dibuka. Angkanya tidak masuk tabel ini.
 
+### Bukti purwarupa B-min — kandidat CNN B0
+
+Ekspor CNN B0 ke ONNX telah berhasil dilakukan pada cabang Ihsan untuk memenuhi sebagian Backlog #26. Evaluasi menggunakan 432 sampel validasi dengan hasil Accuracy 0.997685. Prediksi ONNX identik dengan PyTorch pada seluruh sampel validasi.
+
+Ukuran total artefak ONNX, termasuk berkas bobot eksternal, adalah 98.08 KB. Pengukuran pada CPU menghasilkan median latensi model saja sebesar 0.2149 ms dan median latensi end-to-end sebesar 2.26085 ms. Pengukuran end-to-end mencakup ekstraksi log-mel, normalisasi, dan inferensi satu jendela audio 2 detik, tanpa pembacaan berkas audio dari disk.
+
+Lima contoh inferensi diambil dari data validasi. Empat contoh diprediksi dengan benar dan satu contoh mengalami kesalahan prediksi dari label 2 menjadi 1. Tidak ada data uji yang digunakan. Rincian hasil tersedia pada `models/123450110/bmin/benchmark_results.json` dan `models/123450110/bmin/validation_examples.json`.
+
+Hasil ini merupakan bukti pengukuran kandidat CNN B0, bukan keputusan final pemilihan jalur. Penetapan purwarupa final tetap menunggu hasil pembanding Backlog #25.
+
 ## Analisis
 
-Ablasi TL menunjukkan penurunan rata-rata saat seluruh backbone dibekukan atau
-saat dropout dan weight decay dilepas bersamaan. Pada tiga seed konfigurasi akhir,
-kesalahan TL terbanyak mengarah dari kelas 3 ke 2. Transformer menunjukkan
-simpangan Accuracy antar-seed lebih besar daripada TL pada fold validasi ini.
-CNN dan baseline belum memiliki bukti Sprint 2 yang setara pada cabang yang diaudit.
+Pengukuran awal purwarupa CNN B0 pada cabang Ihsan menunjukkan Accuracy validasi sebesar 0.997685 dengan ukuran total artefak ONNX 98.08 KB. Median latensi end-to-end untuk satu jendela audio 2 detik adalah 2.26085 ms. Hasil ini menunjukkan bahwa CNN B0 memiliki performa validasi dan biaya inferensi yang menjanjikan sebagai kandidat purwarupa. Namun, hasil tersebut belum dapat dijadikan dasar pemilihan final sebelum dibandingkan dengan jalur lain berdasarkan hasil Backlog #25.
 
 ## Rekomendasi
 
-Finalisasi pemilihan purwarupa setelah #19 dan #23 menyumbang bukti Sprint 2.
-Bandingkan ukuran ONNX dan latensi CPU batch 1 dengan cakupan dan perangkat
-identik. TL memiliki bukti ekspor terdahulu 18.103,92 KiB dan latensi model
-21,700 ms untuk log-mel ke logits. Angka itu belum mencakup pemotongan dan
-ekstraksi fitur audio. Pengukuran purwarupa terpilih masih menunggu #26.
-Perintah target #25 adalah `python run_all.py --seeds 1 2 3`. Pada
-commit [74cacad](https://github.com/ikii-sd/capstone-tim-6/commit/74cacad) runner memanggil run.py generik dan baseline satu seed,
-sehingga belum membuktikan integrasi konfigurasi akhir dan tabel Sprint 2.
+Finalisasi pemilihan purwarupa dilakukan setelah hasil Backlog #25 tersedia. Kandidat CNN B0 pada Backlog #26 telah memiliki bukti ekspor ONNX, ukuran artefak 98.08 KB, dan median latensi end-to-end 2.26085 ms untuk satu jendela audio 2 detik. Hasil tersebut perlu dibandingkan dengan jalur lain menggunakan cakupan pengukuran dan perangkat yang setara. Pemilihan akhir mempertimbangkan performa validasi, ukuran artefak, serta latensi CPU, bukan hanya Accuracy tertinggi.
+
+Perintah target #25 adalah `python run_all.py --seeds 1 2 3`. Pada commit [74cacad](https://github.com/ikii-sd/capstone-tim-6/commit/74cacad), runner memanggil run.py generik dan baseline satu seed, sehingga belum membuktikan integrasi konfigurasi akhir dan tabel Sprint 2.
+
 
 ## Pembagian kerja
 

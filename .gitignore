@@ -7,6 +7,7 @@ data/*
 *.pt
 *.pth
 *.ckpt
+!models/123450110/bmin/best_model.pt
 __pycache__/
 .ipynb_checkpoints/
 .venv/
