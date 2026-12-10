@@ -1,256 +1,204 @@
-# Capstone Deep Learning — starter tim
+# Menghitung jumlah alat bersuara dari audio meja — Capstone Deep Learning Tim 6
 
-Template repositori tim untuk **Capstone Deep Learning: Satu Kasus, Lima Keluarga Model**
-(Program Studi Sains Data ITERA, Data Science Workbench). Satu tim = satu repositori yang
-dibuat dari template ini; setiap anggota memiliki satu keluarga model dan satu folder.
+Program Studi Sains Data, Institut Teknologi Sumatera. Kasus t06.
 
-**Kasus dan dataset tiap tim berbeda.** Keduanya ditetapkan tim pengajar (dosen pengampu bersama
-pembimbing) dan tercatat di kartu *Kasus tim* pada Papan Tim Workbench beserta tautan
-datasetnya. Starter ini tidak memuat dataset apa pun; yang dibakukan adalah **cara
-mengevaluasi dan melaporkan**, sehingga lima model tim dibandingkan secara adil dan hasilnya
-dapat direproduksi.
+Satu jendela audio berdurasi 2 detik masuk, satu bilangan 0–3 keluar: **berapa alat yang
+sedang bersuara**. Meja percobaan memuat empat perangkat — kipas, pompa, buzzer, dan lampu
+— tetapi lampu tidak mengeluarkan suara dan sengaja dipasang sebagai pengecoh. Model yang
+benar harus mengabaikannya.
 
-## Struktur
+## Pertanyaan yang dijawab
 
-```text
-src/common/        milik starter — jangan diubah: evaluate (penilai), split (split beku), manifest (data_hash), baseline
-src/protokol/      milik tim, DIBEKUKAN setelah Sprint 0 dengan persetujuan pembimbing: data.py (pemuat kasus tim), PROTOKOL.md
-data/              dataset kasus tim (tidak di-commit; lihat data/MANIFEST.json)
-models/<nim>/      milik satu anggota — kode model, run.py
-results/<nim>/     berkas hasil anggota: pred_val.npy, pred_test.npy, metrics.json
-reports/individu/<nim>.md   laporan perorangan (≤ 1200 kata)
-reports/tim.md     laporan tim (6 bagian)
-AI_LOG.md          catatan pemakaian AI tim
-run_all.py         satu perintah: jalankan semua model dan rakit tabel komparasi
-```
+1. Dapatkah jumlah alat bersuara ditaksir dari audio saja, tanpa sensor lain?
+2. Seberapa jauh jalur deep learning mengungguli pembanding non-DL pada data yang sama?
+3. Apakah model memakai suara, atau diam-diam memanfaatkan korelasi lain? Lampu yang bisu
+   adalah uji kebocoran itu.
+4. Pada kondisi mana model gagal, dan apa penyebabnya secara akustik?
 
-## Sprint 0: membekukan protokol tim
+## Data
 
-Penjaga Data \& Evaluasi mengerjakan ini bersama tim, lalu meminta persetujuan pembimbing
-lewat *pull request* ke `main`:
+Satu sesi meja, `sesi-20261113-200606`. Rekaman audio 16 kHz tersimpan sebagai 106 potongan
+WAV berurutan yang diiris menurut garis waktu `t_mulai_host` di `audio_index.csv`.
 
-1. Unduh dataset dari tautan di kartu *Kasus tim* ke `data/` (folder ini tidak di-commit).
-   Isi `data/MANIFEST.json` dengan tautan sumber dan daftar berkas; `src.common.manifest`
-   menghitung `data_hash` dari isi berkas itu, sehingga semua anggota memakai data yang sama.
-2. Isi `src/protokol/data.py`: fungsi `muat()` mengembalikan `X_train, y_train, X_val, y_val,
-   X_test, y_test` memakai split beku dari `src.common.split` (seed 2026). Contoh lengkap
-   untuk Fashion-MNIST ada di `src/protokol/contoh_fashion_mnist.py`.
-3. Tulis `src/protokol/PROTOKOL.md`: jenis tugas (`klasifikasi` atau `regresi`), metrik utama,
-   ukuran split, anggaran komputasi, dan aturan evaluasi data uji (sekali, di sprint terakhir).
-4. Jalankan baseline untuk memastikan jalur evaluasi hidup:
+| Besaran | Nilai |
+|---|---|
+| Kondisi | 24 (kipas 0/128/255 × pompa 0/200 × buzzer 0/1 × lampu 0/255) |
+| Ulangan | 12 |
+| Rekaman | 288, masing-masing 20 detik |
+| `data_hash` | `ffcb1966eec8bf6b285607a0e19e97c0` |
+| Parameter split | `split:2026` |
 
-   ```bash
-   pip install -r requirements.txt
-   python -m src.common.baseline --seed 2026
-   ```
+Label adalah jumlah alat bersuara: `kipas > 0` ditambah `pompa > 0` ditambah `buzzer == 1`.
+Lampu tidak pernah dihitung.
 
-   Hasilnya di `results/baseline/metrics.json`: batas bawah yang harus dilampaui setiap model.
+Data mentah **tidak** disertakan dalam repositori ini; lihat *Cara menjalankan ulang*.
 
-Setelah *pull request* protokol digabung, `src/protokol/` tidak diubah lagi sampai akhir;
-perubahan hanya lewat *pull request* yang disetujui pembimbing.
+## Protokol
 
-## Sprint 1 dan seterusnya: model tiap anggota
+Dibekukan bersama pada Sprint 0 dan tidak berubah sejak itu. Rinciannya di
+[`src/protokol/PROTOKOL.md`](src/protokol/PROTOKOL.md), kodenya di
+[`src/protokol/data.py`](src/protokol/data.py).
 
-1. Salin `models/TEMPLATE/` menjadi `models/<nim>/`, isi `run.py` sesuai `models/README.md`.
-2. Jalankan tiga seed pada konfigurasi akhir:
+Satu detik pertama tiap kondisi dibuang karena memuat transisi penyalaan. Sisanya dipotong
+menjadi jendela 2 detik dengan geseran 1 detik, menghasilkan 18 jendela per kondisi. Fitur
+berupa log-mel 64 pita, FFT 1024, hop 320 (20 ms), rentang 0–8000 Hz, sehingga tiap jendela
+berbentuk `(64, 101)`. Normalisasi per pita dihitung **hanya dari data latih**.
 
-   ```bash
-   python models/<nim>/run.py --seed 1 && python models/<nim>/run.py --seed 2 && python models/<nim>/run.py --seed 3
-   ```
+Satuan pemisahan adalah **ulangan**, bukan jendela, sehingga tidak ada kondisi yang sama
+muncul di dua bagian sekaligus. Pada lipatan 0:
 
-   Setiap run menulis `results/<nim>/metrics.json` lewat `src.common.evaluate`; Local Runner
-   memeriksanya (skema `metrik/seed/data_hash`, isi sama dengan HEAD) saat *Periksa artefak*
-   ditekan di aplikasi DSWorkbench.
-3. Perintah reproduksi tim (dinilai pada sprint terakhir): `python run_all.py`.
-
-## Yang dibakukan untuk semua tim
-
-- Split latih/validasi beku dari data latih dengan seed 2026 (`src/common/split.py`); data uji
-  hanya dievaluasi **sekali** oleh Penjaga Data pada sprint terakhir (`--final`).
-- Metrik: klasifikasi → akurasi dan macro-F1; regresi → RMSE, MAE, R². Metrik utama ditulis di
-  `PROTOKOL.md`. Hasil konfigurasi akhir dilaporkan sebagai rerata ± simpangan baku dari 3 seed.
-- Anggaran komputasi ≤ 20 menit pelatihan per run di CPU laptop (atau sesuai yang disetujui
-  pembimbing untuk kasus tim); catat `--durasi` dan `--perangkat`.
-- `data_hash` dihitung dari berkas di `data/MANIFEST.json` dan split; jangan diisi manual.
-
-## Jalur model
-
-| Jalur | Keluarga | Modul |
+| Bagian | Ulangan | Jendela |
 |---|---|---|
-| `cnn` | CNN (1D/2D sesuai data) | 05 |
-| `tl` | Transfer learning / fine-tuning model pralatih | 06 |
-| `rnn` | RNN → LSTM/GRU | 07–08 |
-| `trf` | Transformer encoder | 09 |
-| `ae` | Autoencoder → representasi untuk klasifikasi/regresi/anomali | — |
+| Latih | 3, 4, 5, 6, 8, 11, 12 | 3024 |
+| Validasi | 1 | 432 |
+| Uji | 2, 7, 9, 10 | 1728 |
 
-Pembimbing boleh menyesuaikan pilihan jalur dengan sifat data kasus tim. Syarat semua model:
-optimizer dengan alasan tertulis, ≥ 1 regularisasi, tuning hyperparameter dengan catatan
-pencarian, ≥ 2 ablation, 3 seed pada konfigurasi akhir.
+**Data uji belum dibuka pada Sprint 2.** Seluruh angka di bawah adalah validasi. Opsi
+`--final` hanya dijalankan sekali pada sprint terakhir, oleh Penjaga Data.
 
-Lisensi: MIT. Repo ini masuk Galeri Capstone sebagai portofolio setelah semester berakhir.
+## Jalur yang dibandingkan
 
-## Reproduksi Demo Sprint 1 — Tim 6
+| Jalur | Berkas | Penanggung jawab |
+|---|---|---|
+| CNN 2D | [`models/122450048/run.py`](models/122450048/run.py) | David Boby C. Nainggolan |
+| Transfer Learning (PANNs Cnn6) | [`models/122450138/run.py`](models/122450138/run.py) | Ahmad Rizqi |
+| Autoencoder + classifier | [`models/123450077/run.py`](models/123450077/run.py) | Wan Nashwa Alhasni Yuska |
+| Transformer encoder | [`models/123450110/run.py`](models/123450110/run.py) | Ihsan Maulana Yusuf |
+| Pembanding non-DL: MFCC + Random Forest | [`src/baseline/mfcc_rf.py`](src/baseline/mfcc_rf.py) | David Boby C. Nainggolan |
 
-### Tujuan
+### Tabel komparasi tiga seed
 
-Tim 6 mengembangkan model deep learning untuk mengklasifikasikan
-jumlah perangkat bersuara yang aktif (kelas 0, 1, 2, atau 3)
-berdasarkan rekaman audio meja.
+Dihasilkan `python run_all.py --seeds 1 2 3` dari klon bersih, 10 Desember 2026, CPU laptop Windows 11, lama jalan 1 jam 51 menit, `data_hash` `ffcb1966eec8bf6b285607a0e19e97c0`.
 
-Model yang ditampilkan: CNN, Transfer Learning, Autoencoder,
-dan Transformer.
+| Jalur | Model | Seed | val_acc | val_macro_f1 | test_acc | durasi (s) | perangkat |
+|---|---|---|---|---|---|---|---|
+| baseline | mfcc_mean_std_random_forest | 1, 2, 3 | 0.9707 ± 0.0187 | 0.9746 ± 0.0159 | — | 44.8 ± 15.1 | cpu laptop |
+| 122450048 | cnn | 1, 2, 3 | 0.9985 ± 0.0013 | 0.9987 ± 0.0012 | — | 379.5 ± 13.6 | cpu laptop |
+| 122450138 | tl | 1, 2, 3 | 0.9367 ± 0.0171 | 0.9434 ± 0.0120 | — | 1544.0 ± 327.4 | cpu laptop |
+| 123450077 | ae | 1, 2, 3 | 0.7870 ± 0.0228 | 0.8253 ± 0.0288 | — | 243.2 ± 7.5 | cpu laptop |
+| 123450110 | trf | 1, 2, 3 | 0.9252 ± 0.0518 | 0.9057 ± 0.0434 | — | 106.4 ± 3.4 | cpu laptop |
 
-### Persiapan lingkungan dan dataset
+Tabel lengkap beserta nilai tiap seed ada di
+[`reports/hasil_komparasi.md`](reports/hasil_komparasi.md), dibangkitkan oleh `run_all.py`.
 
-Instal dependensi dari akar repository:
+Dua hal yang perlu dibaca bersama angka-angka itu. Pertama, jalur CNN memilih epoch dengan
+`val_acc` tertinggi lalu melaporkan `val_acc` epoch tersebut, sehingga angkanya mengandung
+bias seleksi sebesar +0,0077 akurasi (3,3 jendela dari 432); angka yang setara dengan jalur
+lain adalah 0,9908 ± 0,0061 pada epoch terakhir. Kedua, validasi hanya berisi 432 jendela,
+sehingga selisih di bawah sekitar 3 jendela tidak dapat dibedakan dari derau antarseed.
+
+## Purwarupa B-min
+
+Jalur terpilih: **CNN**, diekspor ke ONNX. Dipilih bukan karena metriknya tertinggi saja,
+melainkan karena unggul pada kedua sumbu sekaligus: akurasi tertinggi **dan** artefak
+terkecil serta latensi terendah. Pembanding non-DL menarik karena tidak memerlukan ONNX
+maupun PyTorch di mesin inferensi, tetapi tiga seed menempatkannya pada 0,9707 ± 0,0187
+berbanding 0,9908 ± 0,0061 milik CNN — selisih 8,7 jendela dari 432, sehingga syarat
+"mendekati CNN" tidak terpenuhi.
+
+| Komponen | Hasil |
+|---|---:|
+| Ukuran artefak ONNX | 98,08 KB |
+| Latensi model saja (median) | 0,2149 ms |
+| Latensi model saja (p95) | 0,3122 ms |
+| Latensi end-to-end (median) | 2,2609 ms |
+| Latensi end-to-end (p95) | 3,4448 ms |
+| Prediksi ONNX identik dengan PyTorch | 432 dari 432 |
+
+Pengukuran end-to-end mencakup ekstraksi log-mel, normalisasi, dan inferensi untuk satu
+jendela 2 detik di CPU laptop; pembacaan audio dari disk tidak termasuk. Angka diambil dari
+100 pengulangan setelah 10 kali pemanasan.
+
+### Contoh inferensi pada data validasi
+
+| Ulangan | Kondisi | Label | Prediksi ONNX | Hasil |
+|---:|---|---:|---:|---|
+| 1 | `k0-p0-b0-l255` | 0 | 0 | Benar |
+| 1 | `k128-p0-b0-l255` | 1 | 1 | Benar |
+| 1 | `k255-p0-b1-l0` | 2 | 2 | Benar |
+| 1 | `k128-p200-b1-l0` | 3 | 3 | Benar |
+| 1 | `k255-p200-b0-l0` | 2 | 1 | Salah |
+
+Baris pertama adalah kondisi hening dengan lampu menyala terang: model tidak terpancing
+menghitung alat bisu. Baris terakhir adalah satu-satunya kesalahan pada seluruh 432 jendela
+validasi, dan terjadi saat kipas pada kecepatan penuh menutupi pompa. Tidak ada data uji
+yang dipakai di sini.
+
+Artefak tersimpan di `models/123450110/bmin/`: `cnn_b0.onnx`, `benchmark_results.json`, dan
+`validation_examples.json`.
+
+## Batas berlaku
+
+Hasil di atas berlaku untuk satu sesi meja, satu ruangan, dan satu set perangkat fisik.
+Yang perlu diketahui sebelum menggeneralisasi:
+
+1. **Validasi hanya satu ulangan**, 432 jendela. Satu jendela bernilai 0,0023 akurasi.
+2. **Tugas hampir saturasi** pada jalur terbaik, sehingga sebagian besar perbandingan
+   antarkonfigurasi tidak dapat dipisahkan dari derau.
+3. **Pita tinggi menentukan.** Membatasi masukan ke pita mel di bawah 1453 Hz menjatuhkan
+   akurasi CNN dari 0,9954 ke 0,3889, dengan kesalahan terkonsentrasi pada kondisi
+   ber-buzzer. Energi buzzer berada di atas 1,5 kHz, dan tanpa pita itu buzzer menjadi
+   tak terlihat.
+4. **Kipas pada kecepatan penuh adalah kasus tersulit**, bukan kipas pelan. Kelompok
+   kipas 128 bersama buzzer justru sempurna pada konfigurasi akhir.
+5. **Lampu tidak pernah menyebabkan kesalahan** pada konfigurasi akhir, jadi tidak ada
+   tanda kebocoran non-akustik.
+6. 763 sampel (47,7 ms dari 5760 detik) diisi interpolasi linear pada batas potongan WAV.
+
+## Cara menjalankan ulang
+
+Diuji dari klon bersih di Windows 11, Python dari lingkungan `.venv-python-deep-learning`.
 
 ```bash
+git clone https://github.com/ikii-sd/capstone-tim-6.git
+cd capstone-tim-6
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-Dataset audio primer tidak disimpan langsung di GitHub.
-Siapkan folder sesi rekaman pada komputer masing-masing,
-kemudian atur variabel lingkungan `SESI` sesuai lokasi dataset.
-
-Contoh untuk Git Bash di Windows:
+Siapkan data satu kali. Arsip sesi diambil dari kartu **Data meja** pada papan tim dan
+tidak disertakan di repositori:
 
 ```bash
-export SESI="D:/Downloads/tim06_sesi-20261113-200606/sesi-20261113-200606"
-export PYTHONIOENCODING=utf-8
+mkdir -p data/sesi-20261113-200606
+# ekstrak arsip sesi-20261113-200606 ke folder tersebut
+# salin juga tujuh berkas CSV sesi ke data/ sesuai daftar di data/MANIFEST.json
 ```
 
-Path di atas merupakan contoh dari laptop Ihsan dan harus diganti
-sesuai lokasi dataset pada komputer pengguna.
-
-### Menjalankan Transformer (sudah diuji)
-
-Dari direktori akar repository:
+Pastikan hash datanya cocok sebelum melanjutkan:
 
 ```bash
-python run_all.py --seeds 1 --hanya 123450110 --tanpa-baseline
+python -c "from src.common import manifest, split; print(manifest.data_hash(f'split:{split.SEED_SPLIT}'.encode()))"
+# harus mencetak ffcb1966eec8bf6b285607a0e19e97c0
 ```
 
-Perintah tersebut menjalankan jalur Transformer dengan seed 1,
-memanggil evaluator resmi, dan memperbarui tabel komparasi.
-
-Hasil evaluasi Transformer tersedia di:
-
-- `results/123450110/metrics.json`
-- `results/123450110/fold_0/pred_val.npy`
-- `reports/hasil_komparasi.md`
-
-### Jalur model Tim 6
-
-| Model | NIM |
-|---|---|
-| CNN | 122450048 |
-| Transfer Learning | 122450138 |
-| Autoencoder | 123450077 |
-| Transformer | 123450110 |
-
-Perintah reproduksi seluruh model dari README starter adalah:
+Lalu:
 
 ```bash
-python run_all.py
+python -m pytest -q
+python run_all.py --seeds 1 2 3
 ```
 
-Perintah tersebut adalah jalur integrasi tim dan belum dinyatakan
-berhasil secara menyeluruh dalam pengujian Demo Sprint 1 ini.
-Pengujian terbaru yang terkonfirmasi berhasil adalah jalur
-Transformer dengan seed 1.
+Perintah terakhir menjalankan pembanding non-DL dan keempat jalur untuk tiga seed, lalu
+menulis [`reports/hasil_komparasi.md`](reports/hasil_komparasi.md).
 
-### Evaluasi dan tabel komparasi
+> Dua perintah yang tercantum pada kartu pembimbing, `python -m src.protokol.mutu` dan
+> `python -m src.protokol.analisis`, belum tersedia di repositori ini dan sedang
+> dikonfirmasi. Keduanya tidak diperlukan untuk menghasilkan tabel komparasi.
 
-Evaluator resmi menuliskan Accuracy dan Macro-F1 validasi
-ke `results/<nim>/metrics.json`.
+## Tim
 
-Hash dataset pada artefak validasi CNN, Transfer Learning, Autoencoder,
-Transformer, dan baseline MFCC + Random Forest sudah sama:
+| Nama | NIM | Jalur dan peran |
+|---|---|---|
+| David Boby C. Nainggolan | 122450048 | CNN, Penjaga Data, pembanding non-DL, integrasi |
+| Ahmad Rizqi | 122450138 | Transfer Learning, koordinasi dan laporan |
+| Wan Nashwa Alhasni Yuska | 123450077 | Autoencoder, protokol |
+| Ihsan Maulana Yusuf | 123450110 | Transformer, purwarupa B-min |
 
-`ffcb1966eec8bf6b285607a0e19e97c0`
+## Dokumen lain
 
-Artefak CNN terbaru di `results/122450048/metrics.json` menggunakan seed 3,
-Accuracy 0,997685 dan Macro-F1 0,998439. Seluruh artefak tersebut memuat
-432 sampel validasi dan belum mengevaluasi data uji.
-
-Lihat [tabel komparasi Demo Sprint 1](reports/hasil_komparasi.md) untuk hasil
-keempat model dan baseline beserta seed, durasi, perangkat, dan tautan sumber.
-Tabel utama merupakan snapshot artefak tersimpan per model, bukan rerata tiga seed
-atau bukti bahwa semua model berhasil dijalankan ulang sekaligus.
-
-Perintah `run_all.py` menulis ulang tabel komparasi. Jika memakai `--hanya`,
-tabel keluaran hanya mencakup model yang dijalankan serta baseline tersimpan;
-menjalankan Transformer saja dapat mengganti tabel lengkap dengan tabel parsial.
-
-Data uji tidak dievaluasi pada demo ini. Opsi `--final`
-hanya digunakan pada sprint terakhir sesuai protokol.
-
-### Purwarupa inferensi B-min — kandidat CNN B0
-
-Sebagai bagian dari Backlog #26, dilakukan ekspor CNN B0 ke ONNX dan pengukuran inferensi menggunakan ONNX Runtime pada CPU. CNN B0 saat ini diperlakukan sebagai kandidat purwarupa sementara sambil menunggu hasil pembanding Backlog #25.
-
-**Hasil pengukuran kandidat:**
-
-| Komponen | Hasil |
-|---|---:|
-| Sampel validasi | 432 |
-| Accuracy validasi | 0.997685 |
-| Prediksi ONNX identik dengan PyTorch | 432 dari 432 |
-| Ukuran total artefak ONNX | 98.08 KB |
-| Latensi model saja (median) | 0.2149 ms |
-| Latensi model saja (p95) | 0.3122 ms |
-| Latensi end-to-end (median) | 2.2609 ms |
-| Latensi end-to-end (p95) | 3.4448 ms |
-
-Pengukuran end-to-end mencakup ekstraksi fitur log-mel, normalisasi, dan inferensi ONNX untuk satu jendela audio berdurasi 2 detik. Pembacaan audio dari disk tidak termasuk dalam pengukuran. Latensi dihitung dari 100 pengulangan setelah 10 kali pemanasan.
-
-**Contoh inferensi dari data validasi:**
-
-| Ulangan | Kondisi | Label sebenarnya | Prediksi ONNX | Hasil |
-|---:|---|---:|---:|---|
-| 1 | k255-p200-b0-l0 | 2 | 1 | Salah |
-| 1 | k0-p0-b0-l255 | 0 | 0 | Benar |
-| 1 | k128-p0-b0-l255 | 1 | 1 | Benar |
-| 1 | k255-p0-b1-l0 | 2 | 2 | Benar |
-| 1 | k128-p200-b1-l0 | 3 | 3 | Benar |
-
-Prediksi ONNX identik dengan prediksi PyTorch pada seluruh 432 sampel validasi. Tidak ada data uji yang digunakan dalam pengukuran ini.
-
-Artefak dan hasil pengukuran tersimpan di `models/123450110/bmin/`, meliputi `cnn_b0.onnx`, `cnn_b0.onnx.data`, `benchmark_results.json`, dan `validation_examples.json`.
-
-Pemilihan CNN B0 sebagai jalur final belum ditetapkan. Keputusan akhir menunggu pembanding Backlog #25 dengan mempertimbangkan performa validasi, ukuran artefak, dan latensi inferensi.
-
-### Purwarupa inferensi B-min — kandidat CNN B0
-
-Sebagai bagian dari Backlog #26, dilakukan ekspor CNN B0 ke ONNX dan pengukuran inferensi menggunakan ONNX Runtime pada CPU. CNN B0 saat ini diperlakukan sebagai kandidat purwarupa sementara sambil menunggu hasil pembanding Backlog #25.
-
-**Hasil pengukuran kandidat:**
-
-| Komponen | Hasil |
-|---|---:|
-| Sampel validasi | 432 |
-| Accuracy validasi | 0.997685 |
-| Prediksi ONNX identik dengan PyTorch | 432 dari 432 |
-| Ukuran total artefak ONNX | 98.08 KB |
-| Latensi model saja (median) | 0.2149 ms |
-| Latensi model saja (p95) | 0.3122 ms |
-| Latensi end-to-end (median) | 2.2609 ms |
-| Latensi end-to-end (p95) | 3.4448 ms |
-
-Pengukuran end-to-end mencakup ekstraksi fitur log-mel, normalisasi, dan inferensi ONNX untuk satu jendela audio berdurasi 2 detik. Pembacaan audio dari disk tidak termasuk dalam pengukuran. Latensi dihitung dari 100 pengulangan setelah 10 kali pemanasan.
-
-**Contoh inferensi dari data validasi:**
-
-| Ulangan | Kondisi | Label sebenarnya | Prediksi ONNX | Hasil |
-|---:|---|---:|---:|---|
-| 1 | k255-p200-b0-l0 | 2 | 1 | Salah |
-| 1 | k0-p0-b0-l255 | 0 | 0 | Benar |
-| 1 | k128-p0-b0-l255 | 1 | 1 | Benar |
-| 1 | k255-p0-b1-l0 | 2 | 2 | Benar |
-| 1 | k128-p200-b1-l0 | 3 | 3 | Benar |
-
-Prediksi ONNX identik dengan prediksi PyTorch pada seluruh 432 sampel validasi. Tidak ada data uji yang digunakan dalam pengukuran ini.
-
-Artefak dan hasil pengukuran tersimpan di `models/123450110/bmin/`, meliputi `cnn_b0.onnx`, `cnn_b0.onnx.data`, `benchmark_results.json`, dan `validation_examples.json`.
-
-Pemilihan CNN B0 sebagai jalur final belum ditetapkan. Keputusan akhir menunggu pembanding Backlog #25 dengan mempertimbangkan performa validasi, ukuran artefak, dan latensi inferensi.
+- [Laporan tim](reports/tim.md) — ringkasan lintas jalur dan pembagian kerja
+- [Catatan penggunaan AI](AI_LOG.md)
+- [Protokol data](src/protokol/PROTOKOL.md)
+- Catatan tiap jalur: `models/<nim>/catatan.md`
+- Catatan pembanding non-DL: [`reports/baseline/SPRINT-2-NONDL.md`](reports/baseline/SPRINT-2-NONDL.md)
