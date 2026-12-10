@@ -1,0 +1,29 @@
+{
+  "metrik": {
+    "val_acc": 0.916667,
+    "val_mae": 0.083333,
+    "val_macro_f1": 0.896576
+  },
+  "seed": 1,
+  "data_hash": "ffcb1966eec8bf6b285607a0e19e97c0",
+  "perangkat": "cpu laptop",
+  "model": "mfcc_mean_std_random_forest",
+  "n_val": 432,
+  "n_test": 0,
+  "durasi_detik": 23.6,
+  "tag": "N3",
+  "varian": {
+    "n_mfcc": 13,
+    "pakai_std": false,
+    "n_fitur": 13,
+    "bobot_kelas": false,
+    "pohon": 200
+  },
+  "jendela_salah": 36,
+  "pola_kesalahan": {
+    "2->3": 16,
+    "1->0": 16,
+    "1->2": 3,
+    "2->1": 1
+  }
+}
