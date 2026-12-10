@@ -227,12 +227,14 @@ def main():
     )
     parser.add_argument(
         "--class-weighting",
-        action="store_true",
-        help="Mengaktifkan pembobotan kelas.",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="Pembobotan kelas; konfigurasi akhir Sprint 2 memakai ON. "
+             "Matikan untuk ablation dengan --no-class-weighting.",
     )
     parser.add_argument(
         "--tag",
-        default="default",
+        default="final_transformer",
         help="Nama pembeda eksperimen.",
     )
     parser.add_argument(
@@ -281,6 +283,9 @@ def main():
     path_val = folder_hasil / "pred_val.npy"
     np.save(path_val, pred_val)
     print(f"\nPrediksi validasi disimpan: {path_val} {pred_val.shape}")
+
+    if args.out_metrics is None:
+        np.save(Path("results") / NIM / "pred_val.npy", pred_val)
 
     if pred_test is not None:
         path_test = folder_hasil / "pred_test.npy"
