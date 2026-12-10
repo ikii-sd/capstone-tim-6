@@ -1,0 +1,32 @@
+{
+  "metrik": {
+    "val_acc": 0.958333,
+    "val_mae": 0.041667,
+    "val_macro_f1": 0.943071
+  },
+  "seed": 3,
+  "data_hash": "ffcb1966eec8bf6b285607a0e19e97c0",
+  "perangkat": "cpu laptop",
+  "model": "mfcc_mean_std_random_forest",
+  "n_mfcc": 20,
+  "n_fitur": 40,
+  "bobot_kelas": false,
+  "n_val": 432,
+  "n_test": 0,
+  "durasi_detik": 32.1,
+  "tag": "N4s3",
+  "varian": {
+    "n_mfcc": 20,
+    "pakai_std": true,
+    "n_fitur": 40,
+    "bobot_kelas": false,
+    "pohon": 200
+  },
+  "jendela_salah": 18,
+  "pola_kesalahan": {
+    "1->0": 10,
+    "2->3": 6,
+    "1->2": 1,
+    "2->1": 1
+  }
+}

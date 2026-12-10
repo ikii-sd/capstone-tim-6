@@ -1,0 +1,32 @@
+{
+  "metrik": {
+    "val_acc": 0.997685,
+    "val_macro_f1": 0.998439,
+    "val_mae": 0.0023148148148148147
+  },
+  "seed": 1,
+  "data_hash": "ffcb1966eec8bf6b285607a0e19e97c0",
+  "perangkat": "cpu laptop",
+  "model": "cnn",
+  "n_val": 432,
+  "n_test": 0,
+  "durasi_detik": 106.8,
+  "tag": "J1",
+  "varian": {
+    "bobot_kelas": false,
+    "n_pita": 64,
+    "pita_hz_maks": 7671.875,
+    "n_bingkai": 50,
+    "jendela_detik": 0.99,
+    "tanpa_bn": false,
+    "epoch": 12,
+    "batch": 64,
+    "lr": 0.001,
+    "wd": 0.0001,
+    "dropout": 0.3
+  },
+  "jendela_salah": 1,
+  "pola_kesalahan": {
+    "2->1": 1
+  }
+}
