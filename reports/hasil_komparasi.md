@@ -1,47 +1,33 @@
-# Hasil komparasi — Demo Sprint 1 Tim 6
+# Hasil komparasi (dibangkitkan run_all.py)
 
-## Snapshot artefak validasi
+Seed: 1, 2, 3. Nilai adalah rerata ± simpangan baku sampel antarseed; satu seed ditulis tanpa simpangan baku.
 
-Tabel utama dirakit dari `results/<nim>/metrics.json` yang tersimpan pada commit
-`e9d4b3404d46bd6e392c4af686b492aa3fc1056d`. Penyusunan tabel ini tidak menjalankan training ulang.
-Metrik Transformer diperbarui pada commit `ad4673d`.
-Setiap baris mewakili satu artefak dan seed yang tercantum, bukan rerata tiga seed.
+## Ringkasan
 
-Seluruh artefak pada tabel menggunakan `data_hash`
-`ffcb1966eec8bf6b285607a0e19e97c0`, dengan 432 sampel validasi dan `n_test = 0`.
-Data uji belum dievaluasi. Durasi dicatat sesuai artefak; perangkat TL berbeda
-dari model lain sehingga durasi tidak dibandingkan sebagai tolok ukur kecepatan yang setara.
-
-| NIM | Model | Seed | val_acc | val_macro_f1 | Durasi (s) | Perangkat | Sumber |
+| Jalur | Model | Seed | val_acc | val_macro_f1 | test_acc | durasi (s) | perangkat |
 |---|---|---|---|---|---|---|---|
-| baseline | MFCC + Random Forest | 2026 | 0.912037 | 0.895914 | 63.90 | cpu laptop | [metrics.json](../results/baseline/metrics.json) |
-| 122450048 | CNN | 3 | 0.997685 | 0.998439 | 299.30 | cpu laptop | [metrics.json](../results/122450048/metrics.json) |
-| 122450138 | Transfer Learning | 1 | 0.942130 | 0.940936 | 72.20 | NVIDIA GeForce GTX 1650 | [metrics.json](../results/122450138/metrics.json) |
-| 123450077 | Autoencoder | 1 | 0.738426 | 0.775304 | 112.40 | cpu laptop | [metrics.json](../results/123450077/metrics.json) |
-| 123450110 | Transformer | 1 | 0.949074 | 0.932296 | 100.60 | cpu laptop | [metrics.json](../results/123450110/metrics.json) |
+| baseline | mfcc_mean_std_random_forest | 1, 2, 3 | 0.9707 ± 0.0187 | 0.9746 ± 0.0159 | — | 44.8 ± 15.1 | cpu laptop |
+| 122450048 | cnn | 1, 2, 3 | 0.9985 ± 0.0013 | 0.9987 ± 0.0012 | — | 379.5 ± 13.6 | cpu laptop |
+| 122450138 | tl | 1, 2, 3 | 0.9367 ± 0.0171 | 0.9434 ± 0.0120 | — | 1544.0 ± 327.4 | cpu laptop |
+| 123450077 | ae | 1, 2, 3 | 0.7870 ± 0.0228 | 0.8253 ± 0.0288 | — | 243.2 ± 7.5 | cpu laptop |
+| 123450110 | trf | 1, 2, 3 | 0.9252 ± 0.0518 | 0.9057 ± 0.0434 | — | 106.4 ± 3.4 | cpu laptop |
 
-Baseline adalah Random Forest dengan fitur MFCC mean dan standard deviation
-(`model: mfcc_mean_std_random_forest`), bukan MLP.
+## Nilai tiap seed
 
-## Riwayat tabel sebelum pembaruan
-
-Tabel berikut dipertahankan dari laporan sebelumnya untuk menjaga riwayat
-CNN seed 1–3. Angka dan durasi historis ini tidak menggantikan snapshot artefak
-di atas; durasi CNN seed 3 pada artefak terbaru adalah 299,30 detik.
-Label baseline diperbaiki dan `nan` untuk hasil uji yang belum tersedia ditampilkan sebagai —.
-
-| NIM | Model | Seed | val_acc | val_macro_f1 | test_acc | Durasi (s) | Perangkat |
-|---|---|---|---|---|---|---|---|
-| baseline | MFCC + Random Forest | 2026 | 0.9120 | 0.8959 | — | 64 | cpu laptop |
-| 123450110 | Transformer | 1 | 0.9491 | 0.9323 | — | 35 | cpu laptop |
-| 122450048 | CNN | 1 | 0.9977 | 0.9976 | — | 272 | cpu laptop |
-| 122450048 | CNN | 2 | 1.0000 | 1.0000 | — | 271 | cpu laptop |
-| 122450048 | CNN | 3 | 0.9977 | 0.9984 | — | 272 | cpu laptop |
-
-## Memperbarui laporan
-
-`python run_all.py` menjalankan model dan menulis ulang laporan ini.
-Dengan opsi `--hanya`, tabel yang dibangkitkan hanya memuat model yang dijalankan
-serta baseline yang tersimpan; perintah Transformer saja tidak menghasilkan tabel
-lengkap empat model. Simpan snapshot ini sebelum menjalankan ulang.
-Keberhasilan eksekusi seluruh model sekaligus belum dikonfirmasi pada demo ini.
+| Jalur | Model | seed | val_acc | val_macro_f1 | test_acc | durasi (s) |
+|---|---|---|---|---|---|---|
+| baseline | mfcc_mean_std_random_forest | 1 | 0.990741 | 0.991224 | — | 62.2 |
+| baseline | mfcc_mean_std_random_forest | 2 | 0.967593 | 0.973189 | — | 36.9 |
+| baseline | mfcc_mean_std_random_forest | 3 | 0.953704 | 0.959462 | — | 35.2 |
+| 122450048 | cnn | 1 | 0.997685 | 0.997579 | — | 393.7 |
+| 122450048 | cnn | 2 | 1.000000 | 1.000000 | — | 366.6 |
+| 122450048 | cnn | 3 | 0.997685 | 0.998439 | — | 378.1 |
+| 122450138 | tl | 1 | 0.956019 | 0.956851 | — | 1668.7 |
+| 122450138 | tl | 2 | 0.923611 | 0.933777 | — | 1172.6 |
+| 122450138 | tl | 3 | 0.930556 | 0.939603 | — | 1790.7 |
+| 123450077 | ae | 1 | 0.780093 | 0.820948 | — | 234.7 |
+| 123450077 | ae | 2 | 0.768519 | 0.798815 | — | 246.2 |
+| 123450077 | ae | 3 | 0.812500 | 0.855993 | — | 248.9 |
+| 123450110 | trf | 1 | 0.960648 | 0.938281 | — | 109.2 |
+| 123450110 | trf | 2 | 0.865741 | 0.856469 | — | 102.7 |
+| 123450110 | trf | 3 | 0.949074 | 0.922330 | — | 107.4 |
