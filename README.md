@@ -184,3 +184,73 @@ menjalankan Transformer saja dapat mengganti tabel lengkap dengan tabel parsial.
 
 Data uji tidak dievaluasi pada demo ini. Opsi `--final`
 hanya digunakan pada sprint terakhir sesuai protokol.
+
+### Purwarupa inferensi B-min — kandidat CNN B0
+
+Sebagai bagian dari Backlog #26, dilakukan ekspor CNN B0 ke ONNX dan pengukuran inferensi menggunakan ONNX Runtime pada CPU. CNN B0 saat ini diperlakukan sebagai kandidat purwarupa sementara sambil menunggu hasil pembanding Backlog #25.
+
+**Hasil pengukuran kandidat:**
+
+| Komponen | Hasil |
+|---|---:|
+| Sampel validasi | 432 |
+| Accuracy validasi | 0.997685 |
+| Prediksi ONNX identik dengan PyTorch | 432 dari 432 |
+| Ukuran total artefak ONNX | 98.08 KB |
+| Latensi model saja (median) | 0.2149 ms |
+| Latensi model saja (p95) | 0.3122 ms |
+| Latensi end-to-end (median) | 2.2609 ms |
+| Latensi end-to-end (p95) | 3.4448 ms |
+
+Pengukuran end-to-end mencakup ekstraksi fitur log-mel, normalisasi, dan inferensi ONNX untuk satu jendela audio berdurasi 2 detik. Pembacaan audio dari disk tidak termasuk dalam pengukuran. Latensi dihitung dari 100 pengulangan setelah 10 kali pemanasan.
+
+**Contoh inferensi dari data validasi:**
+
+| Ulangan | Kondisi | Label sebenarnya | Prediksi ONNX | Hasil |
+|---:|---|---:|---:|---|
+| 1 | k255-p200-b0-l0 | 2 | 1 | Salah |
+| 1 | k0-p0-b0-l255 | 0 | 0 | Benar |
+| 1 | k128-p0-b0-l255 | 1 | 1 | Benar |
+| 1 | k255-p0-b1-l0 | 2 | 2 | Benar |
+| 1 | k128-p200-b1-l0 | 3 | 3 | Benar |
+
+Prediksi ONNX identik dengan prediksi PyTorch pada seluruh 432 sampel validasi. Tidak ada data uji yang digunakan dalam pengukuran ini.
+
+Artefak dan hasil pengukuran tersimpan di `models/123450110/bmin/`, meliputi `cnn_b0.onnx`, `cnn_b0.onnx.data`, `benchmark_results.json`, dan `validation_examples.json`.
+
+Pemilihan CNN B0 sebagai jalur final belum ditetapkan. Keputusan akhir menunggu pembanding Backlog #25 dengan mempertimbangkan performa validasi, ukuran artefak, dan latensi inferensi.
+
+### Purwarupa inferensi B-min — kandidat CNN B0
+
+Sebagai bagian dari Backlog #26, dilakukan ekspor CNN B0 ke ONNX dan pengukuran inferensi menggunakan ONNX Runtime pada CPU. CNN B0 saat ini diperlakukan sebagai kandidat purwarupa sementara sambil menunggu hasil pembanding Backlog #25.
+
+**Hasil pengukuran kandidat:**
+
+| Komponen | Hasil |
+|---|---:|
+| Sampel validasi | 432 |
+| Accuracy validasi | 0.997685 |
+| Prediksi ONNX identik dengan PyTorch | 432 dari 432 |
+| Ukuran total artefak ONNX | 98.08 KB |
+| Latensi model saja (median) | 0.2149 ms |
+| Latensi model saja (p95) | 0.3122 ms |
+| Latensi end-to-end (median) | 2.2609 ms |
+| Latensi end-to-end (p95) | 3.4448 ms |
+
+Pengukuran end-to-end mencakup ekstraksi fitur log-mel, normalisasi, dan inferensi ONNX untuk satu jendela audio berdurasi 2 detik. Pembacaan audio dari disk tidak termasuk dalam pengukuran. Latensi dihitung dari 100 pengulangan setelah 10 kali pemanasan.
+
+**Contoh inferensi dari data validasi:**
+
+| Ulangan | Kondisi | Label sebenarnya | Prediksi ONNX | Hasil |
+|---:|---|---:|---:|---|
+| 1 | k255-p200-b0-l0 | 2 | 1 | Salah |
+| 1 | k0-p0-b0-l255 | 0 | 0 | Benar |
+| 1 | k128-p0-b0-l255 | 1 | 1 | Benar |
+| 1 | k255-p0-b1-l0 | 2 | 2 | Benar |
+| 1 | k128-p200-b1-l0 | 3 | 3 | Benar |
+
+Prediksi ONNX identik dengan prediksi PyTorch pada seluruh 432 sampel validasi. Tidak ada data uji yang digunakan dalam pengukuran ini.
+
+Artefak dan hasil pengukuran tersimpan di `models/123450110/bmin/`, meliputi `cnn_b0.onnx`, `cnn_b0.onnx.data`, `benchmark_results.json`, dan `validation_examples.json`.
+
+Pemilihan CNN B0 sebagai jalur final belum ditetapkan. Keputusan akhir menunggu pembanding Backlog #25 dengan mempertimbangkan performa validasi, ukuran artefak, dan latensi inferensi.

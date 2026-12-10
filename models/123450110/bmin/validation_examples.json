@@ -1,0 +1,42 @@
+[
+  {
+    "ulangan": 1,
+    "kondisi": "k255-p200-b0-l0",
+    "indeks_jendela": 1,
+    "label_sebenarnya": 2,
+    "prediksi_onnx": 1,
+    "benar": false
+  },
+  {
+    "ulangan": 1,
+    "kondisi": "k0-p0-b0-l255",
+    "indeks_jendela": 1,
+    "label_sebenarnya": 0,
+    "prediksi_onnx": 0,
+    "benar": true
+  },
+  {
+    "ulangan": 1,
+    "kondisi": "k128-p0-b0-l255",
+    "indeks_jendela": 1,
+    "label_sebenarnya": 1,
+    "prediksi_onnx": 1,
+    "benar": true
+  },
+  {
+    "ulangan": 1,
+    "kondisi": "k255-p0-b1-l0",
+    "indeks_jendela": 1,
+    "label_sebenarnya": 2,
+    "prediksi_onnx": 2,
+    "benar": true
+  },
+  {
+    "ulangan": 1,
+    "kondisi": "k128-p200-b1-l0",
+    "indeks_jendela": 1,
+    "label_sebenarnya": 3,
+    "prediksi_onnx": 3,
+    "benar": true
+  }
+]
